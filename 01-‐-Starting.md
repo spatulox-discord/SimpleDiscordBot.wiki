@@ -28,6 +28,7 @@ Env var :
 ## Step 2 : Create the Discord client
 > Only Choose the IntentBits you want<br>This should be trivial since there is nothing new here
 ```ts
+// client.ts
 import { Client, GatewayIntentBits, Partials} from 'discord.js';
 
 export const client = new Client({ intents: [
@@ -47,6 +48,74 @@ export const client = new Client({ intents: [
 <br>
 
 ## Step 3 : Initialize your bot
-> 
+
+<details>
+  <summary>Without anything fancy</summary>
+
 ```ts
+// index.ts
+import client from "./client"
+import {Bot} from "@spatulox/simplediscordbot"
+
+async function main() {
+    const bot = new Bot(client);  // This handle the login process
+
+    bot.client.on(Events.ClientReady, async () => {
+        Bot.setRandomActivity(randomActivityList, Time.minute.MIN_10.toMilliseconds())
+    })
+}
+main()
 ```
+Yep, that's it... you can now use the events handler as you want
+
+</details>
+
+
+
+<details>
+  <summary>With fancy things </summary>
+
+```ts
+// index.ts
+import dotenv from "dotenv";
+import client from "./client"
+import {Bot} from "@spatulox/simplediscordbot"
+
+dotenv.config(); // Here we using dotenv to inject env variable defined in the .env file
+async function main() {
+
+    const config: BotConfig = {
+        defaultSimpleColor: SimpleColor.blue, // optional, Used in some Managers (Embed & Components)
+        botName: "Simple Discord Bot", // optional,
+        log: {
+            info: {channelId: "1162047096220827831", console: true, discord: true},
+            error: {channelId: "1162047096220827831", console: true, discord: true},
+            warn: {channelId: "1162047096220827831", console: true, discord: true},
+            debug: {channelId: "1162047096220827831", console: true, discord: false},
+        } // optional,
+    }
+
+    const bot = new Bot(client, config); // This handle the login process
+
+    // You can use the instance of "Bot()"
+    bot.client.on(Events.ClientReady, async () => {
+        Bot.setRandomActivity(randomActivityList, Time.minute.MIN_10.toMilliseconds())
+    })
+
+    // You can also use the static access of the client from the Bot class
+    Bot.client.on(Events.ClientReady, async () => {
+        Bot.setRandomActivity(randomActivityList, Time.minute.MIN_10.toMilliseconds())
+    })
+
+    // Or directly the client itself, imported from the client.ts file
+    client.on(Events.InteractionCreate, async (interaction) => {
+        if(interaction.isChatInputCommand()){
+            console.log(interaction);
+        }
+    })
+
+}
+main()
+```
+
+</details>

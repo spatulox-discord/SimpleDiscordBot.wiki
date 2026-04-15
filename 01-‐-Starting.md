@@ -17,6 +17,7 @@ Resources :
 
 Env var :
 - `DISCORD_BOT_TOKEN` // Your bot Token on the discord dev portal
+- `DISCORD_BOT_DEV` // Optional, this trigger the debug logging system
 <details>
   <summary>Info for v2.1.2 and older</summary>
 

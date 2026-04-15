@@ -1,4 +1,4 @@
-# Overview
+## Overview
 Here you can learn ho to setup a bot under 30 seconds.
 You have simple x steps, after that the bot will be able to start and connect to Discord servers
 

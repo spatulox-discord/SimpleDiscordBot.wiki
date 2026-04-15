@@ -66,7 +66,7 @@ async function main() {
 }
 main()
 ```
-Yep, that's it... you can now use the events handler as you want
+Yep, that's it... you can now use the events handler as you wish
 
 </details>
 

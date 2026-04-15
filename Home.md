@@ -14,7 +14,3 @@ It provide :
 ***
 
 This framework bundle the [DiscordInteractionManager](https://github.com/spatulox-discord/DiscordInteractionManager) dependency
-<details>
-  <summary>Dep list</summary>
-- r
-</details>

@@ -22,6 +22,7 @@ Env var :
   <summary>Info for v2.1.2 and older</summary>
 
   - `DISCORD_BOT_CLIENTID` // is required too, you can also find it on the dev portal
+  - `DISCORD_BOT_DEV` // This doesn't exist
 </details>
 
 <br>

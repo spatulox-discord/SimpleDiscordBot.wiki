@@ -13,7 +13,9 @@ Resources :
 <br>
 
 ## Step 1 : Setup the ENV variables
-> This framework require one env variable in order to work
+> This framework require one env variable in order to work<br>You can use [dotenv](https://github.com/motdotla/dotenv) or set them up by hand
+
+Env var :
 - `DISCORD_BOT_TOKEN` // Your bot Token on the discord dev portal
 <details>
   <summary>Info for v2.1.2 and older</summary>
@@ -24,8 +26,7 @@ Resources :
 <br>
 
 ## Step 2 : Create the Discord client
-> Only Choose the IntentBits you want, here's some example :
-> This should be trivial since there is nothing new here
+> Only Choose the IntentBits you want<br>This should be trivial since there is nothing new here
 ```ts
 import { Client, GatewayIntentBits, Partials} from 'discord.js';
 

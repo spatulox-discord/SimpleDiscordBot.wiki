@@ -59,7 +59,7 @@ await Bot.log.info(SelectMenuManager.users("users_menu"))
 await Bot.log.info(ComponentManager.success("Things are working great !"))
 ```
 
-## Result in the console :
+## Result in the console
 - For string
 > - [15/04/2026 - 18:00:03] [INFO] some info
 > - [15/04/2026 - 18:00:03] [WARN] some warn

@@ -1,17 +1,31 @@
 ## Overview
-The `Bot` class provide a simple logger
+The `Bot` class provide a simple logger<br>
+This logger, can send log message in the console and/or in discord channel, depending on how you configure it.
 
 > See [Starting#step-3 "with fancy things"](https://github.com/spatulox-discord/SimpleDiscordBot/wiki/01-%E2%80%90-Starting#step-3--initialize-your-bot) to initialize the logging system
 
 <br>
 
 ## What ?
-
+```ts
+// This is a custom type which groups all thing which can be send in a message
+// This can be discordjs builders, all type of SelectMenu, and ActionRowBuilder for messages only
+export type SendableComponent = EmbedBuilder
+    | ContainerBuilder
+    | BaseSelectMenuBuilder<any>
+    | ActionRowBuilder<MessageActionRowComponentBuilder>;
+```
 The logging system provide 4 type of log :
-- info(str: string)
-- warn(str: string)
-- error(str: string)
-- debug(str: string) // Only triggered when `DISCORD_BOT_DEV` is set up
+- `info(content: string | SendableComponent)`
+- `warn(content: string | SendableComponent)`
+- `error(content: string | SendableComponent)`
+- `debug(content: string | SendableComponent)` // Only triggered when `DISCORD_BOT_DEV` is set up
+<details>
+  <summary>Info for v2.1.2 and older</summary>
+
+- `DISCORD_BOT_DEV` have no impact on the `debug(content: string | SendableComponent)` method
+
+</details>
 
 <br>
 
@@ -28,20 +42,27 @@ const config: BotConfig = {
     }
 }
 ```
-> You can define if the type of loggin should show or not inside the console and/or on a Discord channel
+> You can define if the type of logging should show or not inside the console and/or on a Discord channel
 
 <br>
 
-In order to use it, you juste have to use the `Bot` class :
+In order to use it, you just have to use the `Bot` class :
 ```ts
-Bot.log.info("some info")
-Bot.log.warn("some warn")
-Bot.log.error("some error")
-Bot.log.debug("some debug")
+await Bot.log.info("some info")
+await Bot.log.warn("some warn")
+await Bot.log.error("some error")
+await Bot.log.debug("some debug")
 ```
 
-The result of the log will be under this format :
+## Result in the console :
+- For string
 > - [15/04/2026 - 18:00:03] [INFO] some info
 > - [15/04/2026 - 18:00:03] [WARN] some warn
 > - [15/04/2026 - 18:00:03] [ERROR] some error
 > - [15/04/2026 - 18:00:03] [DEBUG] some debug
+
+- For Embed
+> - The description will be print in the console, if the description doesn't exist, the title will be print
+
+- For Container, SelectMenus & ActionRowBuilder
+> - Since this is some weird thing, nothing is print in the console because what can be printed ?

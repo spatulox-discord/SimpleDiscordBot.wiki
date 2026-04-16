@@ -86,7 +86,7 @@ import {Bot} from "@spatulox/simplediscordbot"
 dotenv.config(); // Here we using dotenv to inject env variable defined in the .env file
 async function main() {
 
-    const config: BotConfig = {
+    const config: BotConfig = { // config is optionnal, but it trigger some cool stuff
         defaultSimpleColor: SimpleColor.blue, // optional, Used in some Managers (Embed & Components)
         botName: "Simple Discord Bot", // optional,
         log: {

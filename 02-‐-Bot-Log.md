@@ -4,6 +4,19 @@ This logger, can send log message in the console and/or in discord channel, depe
 
 > See [Starting#step-3 "with fancy things"](https://github.com/spatulox-discord/SimpleDiscordBot/wiki/01-%E2%80%90-Starting#step-3--initialize-your-bot) to initialize the logging system
 
+```ts
+const config: BotConfig = {
+    log: {
+        info: {channelId: "some_channel_id", console: true, discord: true},
+        error: {channelId: "some_channel_id", console: true, discord: true},
+        warn: {channelId: "some_channel_id", console: true, discord: true},
+        debug: {channelId: "some_channel_id", console: true, discord: false},
+    }
+}
+```
+> You can define if the type of logging should show or not inside the console and/or on a Discord channel
+
+
 <br>
 
 ## What ?
@@ -29,22 +42,7 @@ The logging system provide 4 type of log :
 
 <br>
 
-## How
-
-You can define where the log are shown when [creating the bot config](https://github.com/spatulox-discord/SimpleDiscordBot/wiki/01-%E2%80%90-Starting#step-3--initialize-your-bot)
-```ts
-const config: BotConfig = {
-    log: {
-        info: {channelId: "some_channel_id", console: true, discord: true},
-        error: {channelId: "some_channel_id", console: true, discord: true},
-        warn: {channelId: "some_channel_id", console: true, discord: true},
-        debug: {channelId: "some_channel_id", console: true, discord: false},
-    }
-}
-```
-> You can define if the type of logging should show or not inside the console and/or on a Discord channel
-
-<br>
+## Usage
 
 In order to use it, you just have to use the `Bot` class :
 ```ts
@@ -52,6 +50,13 @@ await Bot.log.info("some info")
 await Bot.log.warn("some warn")
 await Bot.log.error("some error")
 await Bot.log.debug("some debug")
+```
+
+You can also use [Managers](https://github.com/spatulox-discord/SimpleDiscordBot/wiki/04-%E2%80%90-Managers) for messages
+```ts
+await Bot.log.info(EmbedManager.success("Things are working !"))
+await Bot.log.info(SelectMenuManager.users("users_menu"))
+await Bot.log.info(ComponentManager.success("Things are working great !"))
 ```
 
 ## Result in the console :

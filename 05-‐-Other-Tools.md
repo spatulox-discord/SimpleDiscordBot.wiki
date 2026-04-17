@@ -79,9 +79,129 @@ In practice, you:
 </details>
 <details>
     <summary>Log</summary>
+
+## Log
+
+`Log` is a simple, centralized logging helper for your bot. It wraps Node’s `console` methods with a consistent timestamped prefix and a few helper methods for structured output.<br>
+This is the class used for the Bot.log.xxx().<br>
+This class **doesn't** send message to discord
+
+<br>
+
+### Core behavior
+
+- Always prepends a formatted prefix like `[2026‑04‑17 - 15:12:34] [LEVEL]` to every message.  
+- Uses `console.info` / `warn` / `error` / `debug` under the hood, so log output integrates naturally with terminal or file‑based loggers.  
+
+<br>
+
+### Methods
+
+```ts
+Log.info(message: string): void
+```
+Logs an informational message with level `INFO`.  
+
+```ts
+Log.warn(message: string): void
+```
+Logs a warning‑level message. Typically used for recoverable or unexpected situations.  
+
+```ts
+Log.error(message: string): void
+```
+Logs an error‑level message, for failures and crash‑like situations.  
+
+```ts
+Log.debug(message: string): void
+```
+Logs a debug‑level message, useful for verbose development‑time diagnostics.  
+
+```ts
+Log.table(data: Record<string, any>[]): void
+```
+Logs an array of plain objects as a table, with a `TABLE`‑level prefix.  
+- Uses `console.table(data)` internally for a nicely formatted grid.  
+
+<br>
+
+### Typical usage
+
+In practice, you:
+
+- Use `Log.info()` for routine operations (channel created, command ran, DM sent, etc.).  
+- Use `Log.warn()` for edge cases or soft failures.  
+- Use `Log.error()` for actual errors and crash traces.  
+- Use `Log.debug()` during development for detailed traces.  
+- Use `Log.table()` to inspect lists of configuration, cached data, or command statistics.  
+
+This gives you a clean, unified way to log across the entire framework without repeating timestamp or prefix formatting.  
+
 </details>
 <details>
     <summary>SimpleMutex</summary>
+
+## Simple Mutex
+
+`SimpleMutex` is a lightweight, in‑memory mutex implementation for protecting critical sections in your bot. It ensures that only one async operation can “own” the mutex at a time, with others waiting in a queue.
+
+<br>
+
+### Core behavior
+- Implements classic `lock()` / `unlock()` semantics but fully async‑friendly (returns `Promise<void>`).  
+
+<br>
+
+### Methods
+
+```ts
+async lock(): Promise<void>
+```
+Tries to acquire the mutex:
+
+- If the mutex is free, it is immediately locked and the promise resolves synchronously.  
+- If already locked, returns a promise that will be resolved only when a future `unlock()` call releases it (FIFO queue behavior).  
+
+Useful around operations that must not run concurrently (e.g. writing a shared config file, updating a cache, or doing a long‑running expensive task).
+
+```ts
+unlock(): void
+```
+Releases the mutex:
+
+- If there are pending waiters in the queue, it resolves the next one (`queue.shift()`).  
+- If the queue is empty, it sets `_locked = false` and the mutex becomes free.  
+
+Always call `unlock()` inside a `finally` block or after the critical section, even if an error occurs.
+
+```ts
+locked: boolean
+```
+A read‑only property that returns whether the mutex is currently held.
+
+<br>
+
+### Typical usage
+
+In practice, you typically:
+
+- Create one `SimpleMutex` instance per shared resource (e.g. per config file, per guild cache, etc.).  
+- Wrap the critical section like this:
+
+```ts
+const mutex = new SimpleMutex();
+
+await mutex.lock();
+try {
+    // Do something that must not run in parallel
+    await heavyOperation();
+} finally {
+    mutex.unlock();
+}
+```
+
+This simple pattern prevents race conditions on sensitive operations without introducing an external dependency.  
+
 </details>
 <details>
     <summary>DiscordRegex</summary>

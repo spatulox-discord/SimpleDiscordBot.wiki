@@ -19,7 +19,7 @@ const config: BotConfig = {
 
 <br>
 
-## What ?
+## What is `SendableComponent`
 ```ts
 // This is a custom type which groups all thing which can be send in a message
 // This can be discordjs builders, all type of SelectMenu, and ActionRowBuilder for messages only

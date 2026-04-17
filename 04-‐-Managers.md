@@ -1,10 +1,10 @@
-## Overview
+# Overview
 This page compile everything you need to know about the Managers system.
 All method inside all the Managers (except WebhookManager) are static.
 All Manager wiki's have been AI generated based on the code and manually reviewed
 
 
-## What is `SendableComponent`
+# What is `SendableComponent`
 We can finally describe in details what is `SendableComponent` !!<br>
 `SendableComponent` is a custom union type that groups all the kinds of data you can “attach” to a message or interaction reply in Discord (embeds, rows, selects, buttons, etc.).<br>It acts as a common interface used across the framework so that all your message‑related helpers (`Bot.message`, `Bot.interaction`, `Bot.log`) accept the same high‑level shape.
 
@@ -49,7 +49,7 @@ So you can think of `SendableComponent` as the common “language” your manage
 <br><br>
 
 
-## Message Manager
+# Message Manager
 Message Managers are a group of utility managers that provide tools for working with messages in the bot.  
 They handle things like embeds, components, and webhooks, and are designed to simplify message‑related operations.
 
@@ -455,7 +455,7 @@ web.send(targetChannel, ComponentManager.success("Things are working great !"))
 
 <br>
 
-## Interactive Manager
+# Interactive Manager
 Interactive Managers are a group of managers that handle interactive elements the end user can interact with, such as buttons, modals, select menus, and pagination interfaces.
 
 <details>
@@ -589,7 +589,7 @@ In practice, you typically:
 
 <br>
 
-## GuildManager
+# GuildManager
  GuildManager is a class which compile everything related to Discord guilds
 <details>
   <summary>GuildManager.role</summary>
@@ -606,7 +606,7 @@ In practice, you typically:
 
 <br>
 
-## UserManager
+# UserManager
 
 <details>
   <summary>UserManager</summary>
@@ -614,7 +614,7 @@ In practice, you typically:
 
 <br>
 
-## OtherManager
+# OtherManager
 
 <details>
   <summary>CacheManager</summary>

@@ -460,6 +460,116 @@ Interactive Managers are a group of managers that handle interactive elements th
 
 <details>
   <summary>ButtonManager</summary>
+
+## Button Manager
+
+`ButtonManager` is a helper class for building and organizing Discord buttons and button‑based action rows. It wraps `ButtonBuilder` and `ActionRowBuilder<ButtonBuilder>` into reusable patterns and makes it easy to convert button setups into `MessageCreateOptions` or interaction‑reply options compatible with `Bot.message` / `Bot.interaction`.
+
+<br>
+
+### Core concepts
+
+- Manages `ButtonBuilder` instances with consistent API: always provide `customId`, optional `label`, `emoji`, and `disabled` state.
+- Wraps Discord’s `ButtonStyle` (Primary, Secondary, Success, Danger, Link) into named helpers.
+- Handles row‑creation and ensures buttons are packed into `ActionRowBuilder<ButtonBuilder>` when converting to message/interaction options.
+
+<br>
+
+### Button creation helpers
+
+```ts
+export interface ButtonOptions {
+    label?: string;
+    emoji?: string;
+    customId: string;
+    disabled?: boolean;
+}
+```
+
+```ts
+ButtonManager.create(options: ButtonOptions & { style: ButtonStyle }): ButtonBuilder
+```
+Creates a `ButtonBuilder` with:
+
+- `customId`  
+- `label` (defaults to `"Button"` if not provided)  
+- `style`  
+- `disabled` (defaults to `false`)  
+- Optional `emoji` if set.  
+
+```ts
+ButtonManager.primary(options: ButtonOptions): ButtonBuilder
+ButtonManager.success(options: ButtonOptions): ButtonBuilder
+ButtonManager.secondary(options: ButtonOptions): ButtonBuilder
+ButtonManager.danger(options: ButtonOptions): ButtonBuilder
+```
+Shortcuts for common button styles, each calling `create()` with the corresponding `ButtonStyle`.  
+
+```ts
+ButtonManager.link(
+    options: Omit<ButtonOptions & { url: string, label: string }, "customId">
+): ButtonBuilder
+```
+Creates a **link** button with `ButtonStyle.Link` and `url`.  
+- Does not use `customId`, as Discord link buttons cannot have one. [web:87]  
+- Optionally sets `emoji`.  
+
+```ts
+ButtonManager.confirm(customId: string): ButtonBuilder
+ButtonManager.cancel(customId: string): ButtonBuilder
+```
+- `confirm` → `success({ customId, label: "Confirm" })`  
+- `cancel` → `danger({ customId, label: "Cancel" })`  
+
+These are handy for quick yes/no or confirm‑cancel flows.  
+
+<br>
+
+### Row helpers
+
+```ts
+ButtonManager.row(but: ButtonBuilder | ButtonBuilder[]): ActionRowBuilder<ButtonBuilder>
+```
+Wraps one or more buttons into an `ActionRowBuilder<ButtonBuilder)`, enforcing the Discord limit of up to **5 buttons per row**.
+- If given an array, slices it to at most 5 buttons.  
+
+<br>
+
+### Conversion to send‑ready options
+
+```ts
+ButtonManager.toMessage(
+    button: ButtonBuilder | ButtonBuilder[] | ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<ButtonBuilder>[]
+): MessageCreateOptions
+```
+Returns a `MessageCreateOptions` object
+
+```ts
+ButtonManager.toInteraction(
+    button: ButtonBuilder | ButtonBuilder[] | ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<ButtonBuilder>[],
+    ephemeral?: boolean
+): InteractionReplyOptions
+```
+Return an `InteractionReplyOptions` with an optional `ephemeral` flag.  
+
+```ts
+ButtonManager.toInteractionEdit(
+    button: ButtonBuilder | ButtonBuilder[] | ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<ButtonBuilder>[]
+): InteractionEditReplyOptions
+```
+Returns an `InteractionEditReplyOptions`.  
+
+<br>
+
+### Practical usage
+
+In practice, you typically:
+
+1. Create individual buttons with `primary()`, `success()`, `confirm()`, etc.  
+2. Put them into rows with `row(buttons)`.  
+3. Convert the result into `MessageCreateOptions` / interaction options via `toMessage()` / `toInteraction()`
+4. Pass it to `Bot.message.send()` or `Bot.interaction.send()` or to `channel.send()` / `user.send()`
+
 </details>
 
 <details>

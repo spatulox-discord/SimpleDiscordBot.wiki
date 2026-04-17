@@ -359,6 +359,100 @@ Removes **all** reactions from a message.
 </details>
 <details>
   <summary>WebhookManager</summary>
+
+## Webhook Manager
+
+`WebhookManager` is a helper class that wraps a Discord webhook tied to a specific channel (or thread), letting you send messages on behalf of that webhook using the same style as `Bot.message.send()`.
+
+<br>
+
+### Core behavior
+
+- Manages a **single named webhook** per instance, with optional avatar (local file or URL).
+- Lazily creates the webhook if it does not exist in the target channel.  
+- Can send webhook in `ThreadChannel`.  
+
+<br>
+
+### Constructor
+
+```ts
+new WebhookManager(client: Client, name: string, avatarPathOrUrl?: string)
+```
+
+- `client`: the Discord.js `Client` instance.  
+- `name`: webhook name.
+- `avatarPathOrUrl`: path to a local image file or a remote URL (HTTP/HTTPS).
+
+- If the webhook is already created, returns it.  
+- Otherwise, looks for a webhook from discord with the same `name` owned by the bot; if not found, creates a new one in the appropriate text channel.
+
+<br>
+
+### Avatar handling
+If you're using a local file, the webhook manager class load the avatar based on a relative path where the command to launch the bot is executed.
+
+<br>
+
+### Sending messages
+
+Resolves a channel by ID and ensures it is text‑based.
+
+```ts
+async send(
+    channelId: Snowflake,
+    content: string | SendableComponent | WebhookMessageCreateOptions
+): Promise<Message | null>
+```
+
+- Resolves the webhook for the given channel.
+    - The targeted channel can be a thread
+- Returns the resulting `Message` or `null` on error, with failures logged via `Bot.log.error`.  
+
+<br>
+
+### Quick success / error helpers
+
+```ts
+async success(channelId: Snowflake, message: string): Promise<Message | null>
+async error(channelId: Snowflake, message: string): Promise<Message | null>
+```
+
+- Use `EmbedManager.success()` / `EmbedManager.error()` internally and pass the embed as a `SendableComponent` to `send()`.  
+- Provide a convenient way to send styled success/error messages through the webhook.  
+
+<br>
+
+### Destroying the webhook
+
+```ts
+async delete(channelId: Snowflake, reason?: string): Promise<void>
+```
+
+- Deletes the managed webhook from Discord.  
+- Logs info / warnings if the webhook is already gone or deletion fails.  
+
+<br>
+
+### Typical usage
+
+In practice, you:
+
+1. Instantiate a `WebhookManager` with a name and optional avatar path/URL.  
+2. Call `send(channelId, ...)` to send regular messages, components, or raw options as if it were a `Bot.message`‑style channel.  
+3. Optionally clean up the webhook via `delete()` when no longer needed.  
+
+```ts
+const web = new WebhookManager(client, "WebhookName", "./avatar.png")
+// or
+const web = new WebhookManager(client, "WebhookName", "https://linux.com/logo.png")
+
+web.send(targetChannel, "Things are working great !))
+web.send(targetChannel, EmbedManager.success("Things are working great !"))
+web.send(targetChannel, ComponentManager.success("Things are working great !"))
+
+```
+
 </details>
 
 <br>

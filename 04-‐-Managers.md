@@ -997,7 +997,7 @@ or
 <details>
   <summary>GuildManager.user</summary>
 
-## GuildManager.user
+## GuildUserManager
 
 - Looking up a `GuildMember` in a specific guild.  
 - Checking membership.  
@@ -1121,6 +1121,45 @@ In practice, you:
 </details>
 <details>
   <summary>GuildManager.channel</summary>
+
+
+### GuildChannelManager
+
+`GuildManager.channel` is the base manager for guild‑based channels. It provides helpers to find, list, and create channels in a guild, with proper logging and error handling.  
+
+#### Main methods
+
+- `find(channelId: string): Promise<GuildBasedChannel | null>`  
+  Finds a channel by ID anywhere in the bot’s connected guilds, skipping DMs.
+
+- `findInGuild(guildId: string, channelId: string): Promise<GuildBasedChannel | null>`  
+  Finds a channel by ID in a specific guild.
+
+- `findAll(guildId: string): GuildBasedChannel[]`  
+  Returns all channels in a guild.
+
+- `findByName(guildId: string, name: string): GuildBasedChannel[]`  
+  Lists all channels whose name contains the given string (case‑insensitive).
+
+- `create(guildId: string, name: string, option?: Omit<GuildChannelCreateOptions, 'type'>): Promise<GuildBasedChannel>`  
+  Create a channel inside the targeted guild
+
+- `delete(channelId: string): Promise<boolean>`  
+  Deletes a guild channel.
+
+This class is not meant to be used directly in most cases; instead, it serves as the base for more specialized channel‑type managers.
+You shoudl instead use :
+
+```ts
+GuildManager.channel.any    // Check if it's a guild channel before sending back an answer
+GuildManager.channel.forum  // Check if it's a forum channel before sending back an answer
+GuildManager.channel.news   // Check if it's a news channel before sending back an answer
+GuildManager.channel.stage  // Check if it's a stage channel before sending back an answer
+GuildManager.channel.text   // Check if it's a text channel before sending back an answer
+GuildManager.channel.thread // Check if it's a thread channel before sending back an answer
+GuildManager.channel.voice  // Check if it's a voice channel before sending back an answer
+```
+
 </details>
 <details>
   <summary>GuildManager.invite</summary>

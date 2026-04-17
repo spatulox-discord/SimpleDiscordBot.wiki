@@ -1,9 +1,9 @@
 # Overview
 
-## Interactable Manager
-Interactable Manager are a type of Manager avec lequel the end user can interact like Buttons, Modal, SelectMenu, etc...
-- ButtonManager
-- ModlaManager
+## Interactive Manager
+Interactive Managers are a group of managers that handle interactive elements the end user can interact with, such as buttons, modals, select menus, and pagination interfaces.
+- ButtonManager 
+- ModalManager
 - PaginationManager
 - SelectMenuManager
 

@@ -996,6 +996,128 @@ or
 </details>
 <details>
   <summary>GuildManager.user</summary>
+
+## GuildManager.user
+
+- Looking up a `GuildMember` in a specific guild.  
+- Checking membership.  
+- Sending DMs with flexible content (string, `SendableComponent`, or raw options).  
+
+<br>
+
+#### Member lookup
+
+```ts
+GuildManager.user.findInGuild(guild: string | Guild, memberId: string): Promise<GuildMember | null>
+```
+Fetches a `GuildMember` from a guild, either via ID or an already‑resolved `Guild` object.  
+- Uses the cache first, then fetch if needed.  
+
+```ts
+GuildManager.user.isInGuild(guildId: string, userId: string): Promise<boolean>
+```
+Checks whether a user is still present in a guild.  
+- Fetch to force the confirmation
+- Returns `false` if the guild is not available or the member is unknown.  
+
+<br>
+
+#### Sending DMs
+
+```ts
+GuildManager.user.send(
+    user_id_or_user: string | User | GuildMember,
+    content_or_component_or_options: string | SendableComponent | SendableComponent[] | MessageCreateOptions,
+    component?: SendableComponent | SendableComponent[]
+): Promise<Message>
+
+GuildManager.user.send(user, "Things are working great !")
+GuildManager.user.send(user, "Title", EmbedManager.success("Things are working great !"))
+GuildManager.user.send(user, EmbedManager.success("Things are working great !"))
+```
+Sends a DM with the same overloads as `Bot.message.send()`:
+
+- Pure text (`string`)  
+- `SendableComponent` / array of components  
+- Raw `MessageCreateOptions`  
+
+<br>
+
+### Nickname / rename
+
+```ts
+GuildManager.user.rename(member: GuildMember, nickname: string, maxAttempts?: number): Promise<boolean>
+```
+Renames a member’s server nickname with retry logic.  
+
+- Truncates the nickname to `32 char` if needed.  
+- Tries up to `maxAttempts` (3 by default) times, sleeping 1.5s between attempts.  
+- Returns `true` on success, `false` otherwise and logs an error‑style embed if all attempts fail.  
+
+<br>
+
+### Bans & membership checks
+
+```ts
+GuildManager.user.isBanned(guildId: string, userId: string): Promise<boolean>
+```
+Checks whether a user is banned from the guild.  
+- Returns `true` if the ban exists.  
+- Returns `false` if the user is not banned or the guild cannot be resolved. [web:160]  
+
+```ts
+GuildManager.user.ban(guildId: string, userId: string, banOptions?: BanOptions): Promise<void>
+GuildManager.user.unban(guildId: string, userId: string, reason?: string): Promise<void>
+```
+Ban and unban a user
+
+<br>
+
+### Voice channel actions
+
+```ts
+GuildManager.user.deconnectFromVoice(guildId: string, memberId: string): Promise<void>
+GuildManager.user.isInVoice(memberId: string, guildId: string): Promise<boolean>
+```
+- `deconnectFromVoice` moves a member out of their voice channel.  
+- `isInVoice` returns `true` if the member is currently in a voice channel.  
+
+```ts
+GuildManager.user.mute(guildId: string, memberId: string, reason?: string): Promise<void>
+GuildManager.user.unmute(guildId: string, memberId: string, reason?: string): Promise<void>
+GuildManager.user.deafen(guildId: string, memberId: string, reason?: string): Promise<void>
+GuildManager.user.undeafen(guildId: string, memberId: string, reason?: string): Promise<void>
+```
+Server‑mute / server‑deafen, with logging.
+
+<br>
+
+### Timeout
+
+```ts
+GuildManager.user.timeout(guildId: string, memberId: string, duration: number, reason?: string): Promise<void>
+GuildManager.user.untimeout(guildId: string, memberId: string, reason?: string): Promise<void>
+```
+Applies or removes a timeout (downtime / mute) on a member for a given duration (milliseconds).  
+
+<br>
+
+### Kick
+
+```ts
+GuildManager.user.kick(guildId: string, memberId: string, reason?: string): Promise<void>
+```
+Kicks a member from the guild.  
+
+<br>
+
+### Typical usage
+
+In practice, you:
+
+- Use `GuildManager.user.findInGuild(guild, id)` and `isInGuild(guildId, userId)` when you need to ensure a member is in the server before acting.  
+- Use `rename()`, `deconnectFromVoice()`, `mute()`, `deafen()`, `timeout()`, `kick()`, `ban()`, `unban()`, etc. when implementing moderation or admin commands.  
+
 </details>
 <details>
   <summary>GuildManager.channel</summary>
@@ -1010,6 +1132,70 @@ or
 
 <details>
   <summary>UserManager</summary>
+
+## User Manager
+
+`UserManager` is a helper layer on top of Discord’s user and guild‑member APIs. It centralizes finding users/guild members, checking membership, and sending DMs in a consistent way across your bot.
+`UserManager` → focused on **global users** (DMs, user lookup).  
+
+<br>
+
+### User & member lookup
+
+```ts
+UserManager.find(userId: string): Promise<User | null>
+```
+Fetches a `User` from Discord, preferring the cache if available.  
+- Uses `Bot.client.users.cache.get(userId)` first.  
+- Falls back to `Bot.client.users.fetch(userId)` on cache miss.  
+- Returns `null` and logs an error if the user cannot be found. [web:148][web:149]  
+
+```ts
+UserManager.findInGuild(guild: string | Guild, memberId: string): Promise<GuildMember | null>
+```
+Fetches a `GuildMember` from a specific guild.  
+- Use cache first, then fallback on fetch if needed
+- Returns `null` and logs an error if the member cannot be found.  
+
+```ts
+UserManager.isInGuild(guildId: string, userId: string): Promise<boolean>
+```
+Checks whether a user is still a member of a given guild.  
+- Returns `false` if the guild is not available or the member is unknown, otherwise `true`.  
+
+<br>
+
+### Sending DMs
+
+```ts
+UserManager.send(
+    user_id_or_user: string | User | GuildMember,
+    content_or_component_or_options: string | SendableComponent | SendableComponent[] | MessageCreateOptions,
+    component?: SendableComponent | SendableComponent[]
+): Promise<Message>
+
+UserManager.send(user, "Things are working great !")
+UserManager.send(user, "Title", EmbedManager.success("Things are working great !"))
+UserManager.send(user, EmbedManager.success("Things are working great !"))
+```
+Sends a DM to a user or guild member with the same flexible signature as `Bot.message.send()` but over DM:
+
+- Accepts:
+  - Plain `string`  
+  - Single / array of `SendableComponent`  
+  - Raw `MessageCreateOptions`  
+
+<br>
+
+### Typical usage
+
+In practice, you:
+
+- Use `UserManager.find(id)` when you just need a `User` object (e.g. before sending a DM).  
+- Use `findInGuild(guild, id)` when you need a `GuildMember` for permissions, roles, or server‑specific logic.  
+- Use `isInGuild(guildId, userId)` when you need to confirm if a user is still in a server.  
+- Use `UserManager.send(...)` whenever you want to send a DM in a style consistent with the rest of the framework (`string`, `SendableComponent`, or raw options).  
+
 </details>
 
 <br>

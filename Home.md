@@ -2,7 +2,7 @@
 
 This Framework is here to provide simple layer onto [discordjs](https://github.com/spatulox-discord/SimpleDiscordBot/blob/master/src/manager/guild/ChannelManager/GuildMessageManager.ts#L94) or simplify basic thing like setting up a Bot !<br>
 
-Some parts of the wiki have been AI Generated based on the code and manually reviewed
+Some parts of the wiki have been AI Generated based on the code and manually reviewed and updated
 
 <br>
 

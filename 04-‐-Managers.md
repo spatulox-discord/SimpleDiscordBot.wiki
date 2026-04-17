@@ -211,6 +211,87 @@ or
 </details>
 <details>
   <summary>EmbedManager</summary>
+
+## Embed Manager
+
+`EmbedManager` is a helper class for building standardized embeds in a Discord bot. It wraps `EmbedBuilder` into reusable patterns (`success`, `error`, `debug`, etc.) and also provides helpers to turn an `EmbedBuilder` into `MessageCreateOptions` or interaction‑reply options
+
+<br>
+
+### Core behavior
+
+- Always sets a timestamp via `.setTimestamp(new Date())`
+- Uses the bot’s configured `Bot.config.defaultSimpleColor` when no color is provided.  
+- Automatically sets a footer with the bot’s name and icon (when available).  
+
+<br>
+
+### Main factory methods
+
+```ts
+EmbedManager.create(color?: SimpleColor | null): EmbedBuilder
+```
+This is the base for all other helpers.
+
+```ts
+EmbedManager.simple(description: string, color?: SimpleColor | null): EmbedBuilder
+EmbedManager.description(description: string): EmbedBuilder
+```
+- `simple()`: full‑styled embed with description, timestamp, and footer.  
+- `description()`: minimal embed with only the description, **no** footer and **no** timestamp.  
+
+```ts
+EmbedManager.success(description: string): EmbedBuilder
+EmbedManager.error(description: string): EmbedBuilder
+EmbedManager.debug(description: string): EmbedBuilder
+```
+Pre‑themed embeds with:
+
+- `success` → green‑ish, title `"Success"`  
+- `error` → red‑ish, title `"Something went Wrong"`  
+- `debug` → green‑ish, title `"Debug"`  
+
+<br>
+
+### Field helpers
+
+```ts
+EmbedManager.field(embed: EmbedBuilder, field: { name: string; value: string; inline?: boolean }): EmbedBuilder
+EmbedManager.fields(embed: EmbedBuilder, fields: { name: string; value: string; inline?: boolean }[]): EmbedBuilder
+```
+Convenience wrappers around `EmbedBuilder#addFields` for:
+
+- One field: `field(embed, { name, value, inline })`  
+- Multiple fields: `fields(embed, fields[])`  
+
+<br>
+
+### Conversion to send‑ready objects
+
+```ts
+EmbedManager.toMessage(embed: EmbedBuilder): MessageCreateOptions
+EmbedManager.toInteraction(embed: EmbedBuilder, ephemeral?: boolean): InteractionReplyOptions
+EmbedManager.toInteractionEdit(embed: EmbedBuilder): InteractionEditReplyOptions
+```
+- `toMessage()`: returns `MessageCreateOptions` with `embeds: [embed]`, ready to be passed to `channel.send()`.  
+- `toInteraction()`: returns `InteractionReplyOptions` with `embeds: [embed]` and optional ephemeral flag.  
+- `toInteractionEdit()`: same but for `interaction.editReply()`, without `flags`.  
+
+<br>
+
+In practice, you usually:
+
+    1. Build an embed with `EmbedManager.success()` / `.error()` / `.simple()`.
+    2. Fill it with `EmbedManager.field()` / `.fields()`.
+    3. Pass it into `Bot.message.send()`, `Bot.interaction.send()`, `Bot.log.xxx()` as a `SendableComponent`‑compatible result.  
+
+or
+
+    1. Build an embed with `EmbedManager.success()` / `.error()` / `.simple()`.  
+    2. Fill it with `EmbedManager.field()` / `.fields()`.
+    3. Convert it to the right options shape using `toMessage()` / `toInteraction()` / `toInteractionEdit()`.  
+    4. Pass the result into `channel.send()`, `user.send()`, `member.send()` or `interaction.reply()`/`interaction.edit()`
+
 </details>
 <details>
   <summary>ReactionManager</summary>

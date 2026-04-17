@@ -1,7 +1,7 @@
 ## Overview
 The framework provide a message and an interaction wrapper
 
-## What is `SendableComponent` ?
+## What is `SendableComponent`
 
 ```ts
 // This is a custom type which groups all thing which can be send in a message

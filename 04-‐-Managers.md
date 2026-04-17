@@ -161,6 +161,29 @@ ComponentManager.file(
     file: ComponentManagerFileInput | ComponentManagerFileInput[]
 ): { container: ContainerBuilder, files: AttachmentBuilder[] }
 ```
+
+<details>
+    <summary>File Usage</summary>
+
+```ts
+const fileBuf = await fs.readFile("./handlers/commands/example.json")
+const filesData: ComponentManagerFileInput[] = [
+    {buffer: fileBuf, name: "file1.json", spoiler: true},
+    {buffer: fileBuf, name: "file2.json"},
+]
+const {files} = ComponentManager.file(container, filesData) // Since discord works really weird, we put files reference inside the container, but the buffed files can't be put right now (not really like that but it's a simple explanation)
+
+await channel.send(ComponentManager.toMessage(container, files)) // Buffed files goes here, you need to use toMessage()/toInteraction() in order to put file in the message/interaction.
+// Equivalent as :
+await channel.send({
+    component: [container]
+    file: Array.isArray(file) ? file : [file],
+    flags: [MessageFlags.IsComponentsV2]
+})
+```
+
+</details>
+
 Adds one or more files (from `Buffer`) to the container and returns both the updated `ContainerBuilder` and a list of `AttachmentBuilder` to be passed to `files` when sending the message.
 
 <br>

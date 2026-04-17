@@ -823,6 +823,168 @@ In practice, you:
 
 <details>
   <summary>SelectMenuManager</summary>
+
+## Select Menu Manager
+
+`SelectMenuManager` is a helper class for building Discord select menus (`StringSelectMenu`, `UserSelectMenu`, `RoleSelectMenu`, `MentionableSelectMenu`, `ChannelSelectMenu`) and wrapping them into `ActionRowBuilder`. It exposes a simple API to create ready‑to‑send select‑menu layouts for both messages and interactions.
+
+<br>
+
+### Core concepts
+
+- A select option is defined as:
+
+```ts
+type SelectMenuCreateOption = {
+    label: string;
+    value: string;
+    description?: string;
+    emoji?: string;
+}
+```
+
+- A `SelectMenuList` is a union of all select‑menu types:
+
+```ts
+type SelectMenuList = StringSelectMenuBuilder
+    | UserSelectMenuBuilder
+    | RoleSelectMenuBuilder
+    | MentionableSelectMenuBuilder
+    | ChannelSelectMenuBuilder;
+```
+
+- The manager also provides `toMessage()` / `toInteraction()` / `toInteractionEdit()` helpers to convert menus into `MessageCreateOptions` or interaction‑reply options (with or without ephemeral flag).
+
+<br>
+
+### Basic string select helpers
+
+```ts
+SelectMenuManager.create(customId: string, placeholder?: string): StringSelectMenuBuilder
+```
+Creates a base `StringSelectMenuBuilder` with:
+
+- `customId`  
+- `placeholder` (default `"Select an option..."`)  
+- `minValues: 1`, `maxValues: 1`  
+
+```ts
+SelectMenuManager.simple(
+    customId: string,
+    options: SelectMenuCreateOption[],
+    placeholder?: string
+): StringSelectMenuBuilder
+```
+Creates a `StringSelectMenu` from a list of `SelectMenuCreateOption`, mapping each to a `StringSelectMenuOptionBuilder` internally.
+
+<br>
+
+### Paginated string select menus
+
+```ts
+SelectMenuManager.paginated(
+    customId: string,
+    options: SelectMenuCreateOption[],
+    pageSize: number
+): ActionRowBuilder<MessageActionRowComponentBuilder>[]
+```
+Splits a long list of options into multiple pages, returning up to **5 rows** of `StringSelectMenu` per page.
+
+- Each page gets its own `StringSelectMenu` with `customId_page_X` and `placeholder: "Page X"`.  
+- Useful for large option lists that would otherwise exceed UI limits.  
+
+<br>
+
+### Predefined select‑menu types
+
+```ts
+SelectMenuManager.users(customId: string, placeholder?: string): UserSelectMenuBuilder
+SelectMenuManager.roles(customId: string, placeholder?: string): RoleSelectMenuBuilder
+SelectMenuManager.mentionables(customId: string, placeholder?: string): MentionableSelectMenuBuilder
+SelectMenuManager.channels(
+    customId: string,
+    placeholder?: string,
+    channelTypes?: ChannelType[]
+): ChannelSelectMenuBuilder
+```
+Convenient constructors for:
+
+- User‑only picks  
+- Role‑only picks  
+- “mentionable” (users + roles)  
+- Channel‑only picks (with optional `channelTypes`)  
+
+All default to `minValues: 1`, `maxValues: 25` to match Discord limits.
+
+<br>
+
+### Row & configuration helpers
+
+```ts
+SelectMenuManager.row<T extends MessageActionRowComponentBuilder>(
+    component: T
+): ActionRowBuilder<MessageActionRowComponentBuilder>
+```
+Wraps a single component (select menu / button, etc.) into an `ActionRowBuilder`.
+
+```ts
+SelectMenuManager.rows(...components: MessageActionRowComponentBuilder[]): ActionRowBuilder<MessageActionRowComponentBuilder>[]
+```
+Creates up to 5 rows from an array of components, enforcing the 5‑row maximum.  
+
+```ts
+SelectMenuManager.placeholder(menu: StringSelectMenuBuilder, placeholder: string): StringSelectMenuBuilder
+SelectMenuManager.minMax(menu: StringSelectMenuBuilder, min: number, max: number): StringSelectMenuBuilder
+SelectMenuManager.disabled(menu: StringSelectMenuBuilder, disabled: boolean): StringSelectMenuBuilder
+```
+Fluent helpers to tweak:
+
+- `placeholder`  
+- `minValues` / `maxValues` (capped to 25)  
+- `disabled` state  
+
+<br>
+
+### Conversion to send‑ready options
+
+```ts
+SelectMenuManager.toMessage(
+    menus: SelectMenuList | SelectMenuList[] | ActionRowBuilder<MessageActionRowComponentBuilder> | ActionRowBuilder<MessageActionRowComponentBuilder>[]
+): MessageCreateOptions
+```
+Converts the input into a `MessageCreateOptions` object with `components` set to one or more action rows of select menus. 
+
+```ts
+SelectMenuManager.toInteraction(
+    menus: SelectMenuList | SelectMenuList[] | ActionRowBuilder<MessageActionRowComponentBuilder> | ActionRowBuilder<MessageActionRowComponentBuilder>[],
+    ephemeral?: boolean
+): InteractionReplyOptions
+```
+Return an `InteractionReplyOptions` with optional ephemeral flags.  
+
+```ts
+SelectMenuManager.toInteractionEdit(
+    menus: SelectMenuList | SelectMenuList[] | ActionRowBuilder<MessageActionRowComponentBuilder> | ActionRowBuilder<MessageActionRowComponentBuilder>[]
+): InteractionEditReplyOptions
+```
+Returns an `InteractionEditReplyOptions`.  
+
+<br>
+
+### Practical usage
+
+In practice, you typically:
+
+1. Create one or more menus (e.g. `simple()`, `paginated()`, `users()`, `channels()`) with `SelectMenuManager`.  
+2. Optionnaly wrap them into rows with `row()` / `rows()` to be under the message.
+3. Pass them into `Bot.message.send()` or `Bot.interaction.send()`.  
+
+or
+
+1. Create one or more menus (e.g. `simple()`, `paginated()`, `users()`, `channels()`) with `SelectMenuManager`.  
+2. Optionnaly wrap them into rows with `row()` / `rows()` to be under the message.
+3. Convert to `MessageCreateOptions` / interaction options via `toMessage()` / `toInteraction()` and pass them into `channel.send()` or `user.send()`.  
+
 </details>
 
 <br>

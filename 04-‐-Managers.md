@@ -1372,7 +1372,7 @@ GuildManager.channel.voice  // Check if it's a voice  channel before sending bac
 
 ### Core behavior
 
-- Uses `GuildChannelManager.find(channelId)` to locate the target channel.
+- Uses `GuildManager.channel.any.find(channelId)` to locate the target channel.
 - Logs detailed info/errors for each operation, so you can track invite creation, deletion, and listing.  
 
 <br>

@@ -1,5 +1,38 @@
 # Overview
 
+
+## What is `SendableComponent` ?
+We can finally describe in details what is `SendableComponent` !!<br>
+`SendableComponent` is a custom union type that groups all the kinds of data you can “attach” to a message or interaction reply in Discord (embeds, rows, selects, buttons, etc.).<br>It acts as a common interface used across the framework so that all your message‑related helpers (`Bot.message`, `Bot.interaction`, `Bot.log`) accept the same high‑level shape.
+```ts
+// This is a custom type which groups all thing which can be send in a message
+// This can be discordjs builders, all type of SelectMenu, and ActionRowBuilder for messages only
+export type SendableComponent = EmbedBuilder
+    | ContainerBuilder
+    | BaseSelectMenuBuilder<any>
+    | ActionRowBuilder<MessageActionRowComponentBuilder>;
+```
+In practice, `SendableComponent` is the output type of several managers such as `ComponentManager`, `EmbedManager`, `ButtonManager`, and `SelectMenuManager`. Each of these managers builds a specific kind of message chunk (embeds, buttons, selects, etc.), and returns something that fits into `SendableComponent`. This lets you write:
+```ts
+// With messages
+Bot.message.send(channel, EmbedManager.success("This is working great !"));
+Bot.message.send(channel, SelectMenuManager.users("users_menu"));
+// Or with interactions
+Bot.interaction.send(interaction, ComponentManager.success("This is working great !"));
+```
+without having to manually convert each manager’s result into a raw `MessageCreateOptions` or `InteractionReplyOptions`.
+
+`SendableComponent` is not meant to be used directly by the user most of the time. Instead, it’s a shared internal structure that:
+
+    Unifies the “something you can send” shape across the framework.
+
+    Lets SendableComponentBuilder convert string, SendableComponent, or MessageCreateOptions into proper Discord options.
+
+    Ensures that all message‑ and interaction‑sending methods (Bot.message.send, sendDM, Bot.interaction.send, reply, followUp, Bot.log.info, warn, error, debug,  etc...) share the same type contract.
+
+So you can think of `SendableComponent` as the common “language” your managers speak, and which the framework’s senders understand.
+
+<br><br>
 ## Interactive Manager
 Interactive Managers are a group of managers that handle interactive elements the end user can interact with, such as buttons, modals, select menus, and pagination interfaces.
 - ButtonManager 

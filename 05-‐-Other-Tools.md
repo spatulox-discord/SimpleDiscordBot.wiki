@@ -296,6 +296,40 @@ This keeps your code clean and avoids spreading Discord‑specific regex logic a
 </details>
 <details>
     <summary>SimpleColor</summary>
+
+## Simple Color
+
+`SimpleColor` is an enum that defines a set of named, Discord‑compatible colors as integer values. It’s intended to be used wherever you need a quick, semantic color for embeds, roles, or UI elements without hardcoding hex/RGB values.
+
+<br>
+
+### Core behavior
+
+- Combines basic web‑style color names (black, white, red, green, blue, yellow, etc.) with a small set of custom “brand” colors like `youtube`, `minecraft`, and `default`.  
+- Uses Discord’s RGB‑as‑integer encoding (e.g. `0xRRGGBB`) so these values can be passed directly to `embed.setColor()` or role color settings.  
+- Includes `transparent` as a special string value for embeds/containers that should not have a color accent.  
+   - The `transparent` should by handle manually when using it
+
+<br>
+
+### Notable values
+
+- `error`: bright red, suitable for error embeds or “danger” indicators.  
+- `success`, `lime`, `green`, `minecraft`: green‑ish tones for success / ok / permission‑related embeds.  
+- `default`: the framework’s neutral accent color (blue one)
+
+<br>
+
+### Typical usage
+
+In practice, you:
+
+- Use `SimpleColor.red`, `SimpleColor.green`, `SimpleColor.error`, etc., instead of raw integers like `0xFF0000` in your embeds, components, or embed managers.  
+- Pass `SimpleColor.transparent` to `ContainerBuilder.setAccentColor()` or `EmbedBuilder.setColor()` when you want no color accent.  
+- Configure `Bot.config.defaultSimpleColor` to one of these values so the framework has a default accent for auto‑generated messages.  
+
+This enum keeps your color scheme consistent and easy to change in one place, while still feeling close to standard web color names.  
+
 </details>
 
 # Specific Framework tools you probably will never use

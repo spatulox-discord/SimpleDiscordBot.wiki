@@ -1346,7 +1346,7 @@ In practice, you:
   Deletes a guild channel.
 
 This class is not meant to be used directly in most cases; instead, it serves as the base for more specialized channel‑type managers.
-You shoudl instead use :
+You should instead use :
 
 ### Specialized class
 

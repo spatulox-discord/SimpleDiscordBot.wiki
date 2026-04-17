@@ -1,5 +1,6 @@
 ## Overview
-This page compile everything you need to know about the Managers system
+This page compile everything you need to know about the Managers system.
+All method inside all the Managers (except WebhookManager) are static.
 
 
 ## What is `SendableComponent`
@@ -56,23 +57,33 @@ They handle things like embeds, components, and webhooks, and are designed to si
 
 ## Component Manager
 
-`ComponentManager` is a high‑level helper for Discord’s **Components V2** system. It lets you build rich, layout‑based messages using `ContainerBuilder`, `TextDisplay`, `Separator`, media galleries, selects, files, and buttons, without dealing directly with raw Discord.js builders or `MessageCreateOptions` / `InteractionReplyOptions`.
+`ComponentManager` is a high‑level helper for Discord’s **Components V2** system. It lets you build rich, layout‑based messages using `ContainerBuilder`, `TextDisplay`, `Separator`, `media galleries`, `selects menu`, `files`, and `buttons`, without dealing directly with raw Discord.js builders or `MessageCreateOptions` / `InteractionReplyOptions`.
+
+<br>
 
 ### Core concepts
 
-- Output type: `ContainerBuilder` (a Components‑V2 container of text, sections, separators, media, files, and buttons).  
-- Always uses the `MessageFlags.IsComponentsV2` flag when sending. [web:47][web:53]  
-- Integrates with `SelectMenuManager` for select menus.  
-- Output containers are meant to be passed through `toMessage()` / `toInteraction()` to be sent.  
+- Output type: `ContainerBuilder` (a native discordjs Components‑V2 container of text, sections, separators, media, files, and buttons).  
+- Always uses the `MessageFlags.IsComponentsV2` flag when sending.
+- Can use `toMessage()` / `toInteraction()` for basic discordjs sending method
+
+<br>
 
 ### Main factory methods
 
 ```ts
+export interface ComponentManagerCreate {
+    title?: string | null,
+    description?: string | null,
+    color?: SimpleColor | null,
+    thumbnailUrl?: string,
+    separator?: SeparatorSpacingSize | false
+}
+
 ComponentManager.create(option?: ComponentManagerCreate): ContainerBuilder
 ```
 Creates a base `ContainerBuilder` with optional title, description, color, thumbnail and separator.  
-- `color`: uses `Bot.config.defaultSimpleColor` if not set.  
-- `thumbnailUrl`: adds a `SectionBuilder` with a `TextDisplay` (title) + `ThumbnailBuilder`.  
+- `color`: uses `Bot.config.defaultSimpleColor` if not set.
 
 ```ts
 ComponentManager.simple(description: string, color?: SimpleColor | null): ContainerBuilder
@@ -86,6 +97,8 @@ ComponentManager.error(description: string): ContainerBuilder
 ```
 Pre‑themed variants for `success`, `debug`, and `error` containers, each with a fixed title and color.  
 
+<br>
+
 ### Field & layout helpers
 
 ```ts
@@ -95,6 +108,7 @@ interface ComponentManagerField {
     separator?: SeparatorSpacingSize | false;
 }
 
+// You can't have a thumbnail and an accessory at the same time
 interface ComponentManagerFieldThumbnail extends ComponentManagerField {
     thumbnailUrl: string;
 }
@@ -119,17 +133,20 @@ ComponentManager.separator(spacing: SeparatorSpacingSize = Small): SeparatorBuil
 ```
 Reusable helper to create a separator with divider and spacing.  
 
+<br>
+
 ### Media, select menus & files
 
 ```ts
 ComponentManager.mediaGallery(container: ContainerBuilder, medias: {url: string, spoiler?: boolean}[]): ContainerBuilder
 ```
-Adds a `MediaGalleryBuilder` with multiple `MediaGalleryItemBuilder`s to the container. [web:49][web:52]  
+Adds a `MediaGalleryBuilder` with multiple `MediaGalleryItemBuilder` to the container.
 
 ```ts
+export type SelectMenuList = StringSelectMenuBuilder | UserSelectMenuBuilder | RoleSelectMenuBuilder | MentionableSelectMenuBuilder | ChannelSelectMenuBuilder
 ComponentManager.selectMenu(container: ContainerBuilder, selectMenu: SelectMenuList | SelectMenuList[]): ContainerBuilder
 ```
-Wraps `SelectMenuList` (from `SelectMenuManager`) into `ActionRowBuilder`s of select menus and adds them to the container.  
+Wraps `SelectMenuList` (from `SelectMenuManager`) into `ActionRowBuilder` of select menus and adds them to the container.  
 
 ```ts
 interface ComponentManagerFileInput {
@@ -143,7 +160,9 @@ ComponentManager.file(
     file: ComponentManagerFileInput | ComponentManagerFileInput[]
 ): { container: ContainerBuilder, files: AttachmentBuilder[] }
 ```
-Adds one or more files (from `Buffer`) to the container and returns both the updated `ContainerBuilder` and a list of `AttachmentBuilder`s to be passed to `files` when sending the message. [web:50][web:53]  
+Adds one or more files (from `Buffer`) to the container and returns both the updated `ContainerBuilder` and a list of `AttachmentBuilder` to be passed to `files` when sending the message.
+
+<br>
 
 ### Footer & conversion to send‑ready objects
 
@@ -157,7 +176,7 @@ ComponentManager.toMessage(
 Converts a `ContainerBuilder` into a `MessageCreateOptions` that can be passed to `channel.send()`.  
 - Adds a timestamped bot footer if `footer === true`.  
 - Sets `components: [container]` and `flags: [MessageFlags.IsComponentsV2]`.  
-- Optionally includes `files` if provided. [web:47][web:53]  
+- Optionally includes `files` if provided.
 
 ```ts
 ComponentManager.toInteraction(
@@ -166,7 +185,7 @@ ComponentManager.toInteraction(
     footer?: boolean
 ): InteractionReplyOptions
 ```
-Same as `toMessage()` but returns `InteractionReplyOptions` (for `interaction.reply()`).
+Converts a `ContainerBuilder` into a `InteractionReplyOptions` that can be passed to `interaction.reply()`.  
 
 ```ts
 ComponentManager.toInteractionEdit(
@@ -175,13 +194,19 @@ ComponentManager.toInteractionEdit(
     footer?: boolean
 ): InteractionEditReplyOptions
 ```
-Returns `InteractionEditReplyOptions` (for `interaction.editReply()`), without the `flags` requirement. [web:48][web:51]  
+Converts a `ContainerBuilder` into a `InteractionEditReplyOptions` that can be passed to `interaction.editReply()`.  
+
+<br>
 
 In practice, you typically:
 
-1. Build a container with `ComponentManager.create()` / `simple()` / `fields()` / `mediaGallery()` / `selectMenu()` / `file()`.  
-2. Convert it to `MessageCreateOptions` or interaction options using `toMessage()` / `toInteraction()` / `toInteractionEdit()`.  
-3. Pass the result into `Bot.message.send()` or `Bot.interaction.send()` as a `SendableComponent`‑compatible structure.  
+    1. Build a container with `ComponentManager.create()` / `simple()` / `fields()` / `mediaGallery()` / `selectMenu()` / `file()`.  
+    2. Pass the result into `Bot.message.send()` or `Bot.interaction.send()` as a `SendableComponent`‑compatible structure.  
+or
+
+    1. Build a container with `ComponentManager.create()` / `simple()` / `fields()` / `mediaGallery()` / `selectMenu()` / `file()`.  
+    2. Convert it to `MessageCreateOptions` or interaction options using `toMessage()` / `toInteraction()` / `toInteractionEdit()`.  
+    3. Pass the result into `channel.send()`, `user.send()`, `member.send()` or `interaction.reply()`/`interaction.edit()`
 
 </details>
 <details>

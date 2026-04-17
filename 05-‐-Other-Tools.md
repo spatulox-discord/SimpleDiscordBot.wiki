@@ -8,6 +8,6 @@
 - DiscordRegex
 - SimpleColor
 
-## Specific Framework tools you will probably never use
+## Specific Framework tools you probably will never use
 - BotEnv
 - SimpleDiscordBotInfo

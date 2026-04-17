@@ -87,8 +87,8 @@ The interaction wrapper centralizes how you reply to Discord interactions (`Chat
 It leverages SendableComponent so you can send the same kind of content (embeds, selects, action rows, plain text) without caring about the low‑level Discord.js options.
 
 ### Core features
-Automatically decides between `reply()` and `followUp()` via `send()`, depending if the interaction has already been replied or not.
-Automatically decides between `deferReply()` and `deferUpdate()` via `defer()`, depending on the interaction type.
+- Automatically decides between `reply()` and `followUp()` via `send()`, depending if the interaction has already been replied or not.
+- Automatically decides between `deferReply()` and `deferUpdate()` via `defer()`, depending on the interaction type.
 
 Wraps reply, followUp, and update/editReply with overloaded signatures accepting:
 

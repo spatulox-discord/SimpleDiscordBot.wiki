@@ -575,7 +575,153 @@ In practice, you typically:
 <details>
   <summary>ModalManager</summary>
 
+## Modal Manager
 
+`ModalManager` is a helper class for building Discord modals (`ModalBuilder`) with a simple, typed API. It centralizes common patterns like simple‑input modals, title‑and‑description forms, date/number/phone inputs, and field‑adding helpers, while still exposing the underlying `ModalBuilder` for full control.
+
+<br>
+
+### Core concepts
+
+- Uses `ModalBuilder` and `TextInputBuilder` under the hood, with `LabelBuilder` to group labels and inputs. [web:99][web:105]  
+- Exposes `ModalFieldType`‑based fields (`SHORT`, `LONG`, `NUMBER`, `DATE`, `PHONE`) so you can describe inputs in a structured way instead of raw builders.  
+- Designed to be used with `interaction.showModal(modal)` from your command or button handler.
+
+<br>
+
+### Modal creation helpers
+
+```ts
+ModalManager.create(modalTitle: string, customId: string): ModalBuilder
+```
+Creates a base `ModalBuilder` with:
+
+- `title`  
+- `customId`  
+
+Used as the foundation for all higher‑level helpers.  
+
+```ts
+ModalManager.simple(
+    customId: string,
+    modalTitle: string | null,
+    field: ModalField
+): ModalBuilder
+```
+Creates a modal with **one** input field.  
+- `field` is a `ModalField` (`label`, optional `value`, `required`, and `type`).  
+- The field’s `customId` is auto‑generated as `${customId}_input`.  
+
+```ts
+ModalManager.titleDescription(
+    customId: string,
+    modalTitle: string,
+    title: Omit<TextModalField, "type">,
+    description: Omit<TextModalField, "type">
+): ModalBuilder
+```
+Preset for a two‑field form:
+
+- Title → `SHORT` text input.  
+- Description → `LONG` (paragraph) text input.  
+
+```ts
+ModalManager.date(
+    customId: string,
+    modalTitle?: string,
+    inputLabel?: string
+): ModalBuilder
+```
+Quick modal for a single `DATE`‑type field.  
+- Suggests the format `YYYY‑MM‑DD` / `DD‑MM‑YYYY` / `DD/MM/YYYY` / `YYYY/MM/DD` in the placeholder.
+
+```ts
+ModalManager.number(
+    customId: string,
+    modalTitle?: string,
+    inputLabel?: string
+): ModalBuilder
+```
+Modal with a numeric (`SHORT`) input field?
+
+```ts
+ModalManager.phone(
+    customId: string,
+    modalTitle?: string,
+    inputLabel?: string
+): ModalBuilder
+```
+Modal with a `PHONE`‑type input, also `SHORT`‑style with a slightly longer max length.  
+
+<br>
+
+### Field‑adding helpers
+
+```ts
+interface BaseModalField {
+    label: string;
+    value?: string
+    required?: boolean;
+}
+
+interface TextModalField extends BaseModalField {
+    type: ModalFieldType.SHORT | ModalFieldType.LONG | ModalFieldType.NUMBER | ModalFieldType.PHONE;
+    placeholder?: string;
+}
+
+interface DateModalField extends BaseModalField {
+    type: ModalFieldType.DATE;
+}
+
+export type ModalField = TextModalField | DateModalField;
+
+ModalManager.add(modal: ModalBuilder, field: ModalField | ModalField[]): ModalBuilder
+```
+Fluent method to add one or more fields to an existing `ModalBuilder`.  
+- For each `ModalField`, generates an internal `InternalModalField` with an auto‑generated `customId` (based on the modal’s `custom_id` and the field label).  
+- Adds a `LabelBuilder` per field to the modal.  
+
+This lets you build a modal incrementally:
+
+```ts
+const modal = ModalManager.create("Survey", "survey_modal");
+ModalManager.add(modal, [
+    { label: "Name",     type: ModalFieldType.SHORT, required: true },
+    { label: "Email",    type: ModalFieldType.SHORT },
+    { label: "Message",  type: ModalFieldType.LONG }
+]);
+```
+
+<br>
+
+### Data parsing helpers
+
+```ts
+ModalManager.parseNumber(value: string): number | null
+```
+Parses a string as an integer, returning `null` if invalid.  
+
+```ts
+ModalManager.parseDate(value: string): Date | null
+```
+Parses several common date formats:
+
+- `YYYY-MM-DD`  
+- `DD-MM-YYYY`  
+- `DD/MM/YYYY`  
+- `YYYY/MM/DD`  
+
+Returns a valid `Date` object or `null` if the string doesn’t match or results in an invalid date.
+
+<br>
+
+### Practical usage
+
+In practice, you typically:
+
+1. Choose a preset (`simple`, `date`, `titleDescription`, etc.) or start from `create()` and `add()` fields manually.  
+2. Pass the resulting `ModalBuilder` into `interaction.showModal()`.  
+3. In the `interaction.isModalSubmit()` handler, read values and optionally parse them with `parseNumber` / `parseDate` for type‑safe handling.  
 
 </details>
 

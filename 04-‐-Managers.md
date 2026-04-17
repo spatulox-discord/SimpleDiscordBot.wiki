@@ -561,7 +561,7 @@ Returns an `InteractionEditReplyOptions`.
 
 <br>
 
-### Practical usage
+#### Practical usage
 
 In practice, you typically:
 
@@ -574,6 +574,9 @@ In practice, you typically:
 
 <details>
   <summary>ModalManager</summary>
+
+
+
 </details>
 
 <details>

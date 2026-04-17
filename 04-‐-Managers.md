@@ -4,7 +4,11 @@
 ## What is `SendableComponent`
 We can finally describe in details what is `SendableComponent` !!<br>
 `SendableComponent` is a custom union type that groups all the kinds of data you can “attach” to a message or interaction reply in Discord (embeds, rows, selects, buttons, etc.).<br>It acts as a common interface used across the framework so that all your message‑related helpers (`Bot.message`, `Bot.interaction`, `Bot.log`) accept the same high‑level shape.
-```ts
+
+<details>
+  <summary>Yapping about internal implementation...</summary>
+
+  ```ts
 // This is a custom type which groups all thing which can be send in a message
 // This can be discordjs builders, all type of SelectMenu, and ActionRowBuilder for messages only
 export type SendableComponent = EmbedBuilder
@@ -34,28 +38,72 @@ without having to manually convert each manager’s result into a raw `MessageCr
 
 So you can think of `SendableComponent` as the common “language” your managers speak, and which the framework’s senders understand.
 
+</details>
+
 <br><br>
-## Interactive Manager
-Interactive Managers are a group of managers that handle interactive elements the end user can interact with, such as buttons, modals, select menus, and pagination interfaces.
-- ButtonManager 
-- ModalManager
-- PaginationManager
-- SelectMenuManager
+
 
 ## Message Manager
 Message Managers are a group of utility managers that provide tools for working with messages in the bot.  
 They handle things like embeds, components, and webhooks, and are designed to simplify message‑related operations.
-- ComponentManager
-- EmbedManager
-- WebhookManager
-- ReactionManager
+
+<details>
+  <summary>ComponentManager</summary>
+</details>
+<details>
+  <summary>EmbedManager</summary>
+</details>
+<details>
+  <summary>ReactionManager</summary>
+</details>
+<details>
+  <summary>WebhookManager</summary>
+</details>
+
+<br>
+
+## Interactive Manager
+Interactive Managers are a group of managers that handle interactive elements the end user can interact with, such as buttons, modals, select menus, and pagination interfaces.
+
+<details>
+  <summary>ButtonManager</summary>
+</details>
+
+<details>
+  <summary>ModalManager</summary>
+</details>
+
+<details>
+  <summary>PaginationManager</summary>
+</details>
+
+<details>
+  <summary>SelectMenuManager</summary>
+</details>
+
+<br>
 
 ## GuildManager
-- GuildManager
+
+<details>
+  <summary>GuildManager</summary>
+</details>
+
+<br>
 
 ## UserManager
-- UserManager
+
+<details>
+  <summary>UserManager</summary>
+</details>
+
+<br>
 
 ## OtherManager
-- FileManager
-- CacheManager
+
+<details>
+  <summary>CacheManager</summary>
+</details>
+<details>
+  <summary>FileManager</summary>
+</details>

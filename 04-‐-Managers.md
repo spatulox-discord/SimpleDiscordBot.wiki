@@ -383,9 +383,7 @@ new WebhookManager(client: Client, name: string, avatarPathOrUrl?: string)
 - `client`: the Discord.js `Client` instance.  
 - `name`: webhook name.
 - `avatarPathOrUrl`: path to a local image file or a remote URL (HTTP/HTTPS).
-
-- If the webhook is already created, returns it.  
-- Otherwise, looks for a webhook from discord with the same `name` owned by the bot; if not found, creates a new one in the appropriate text channel.
+- Looks for a webhook from discord with the same `name` owned by the bot; if not found, creates a new one in the appropriate text channel.
 
 <br>
 

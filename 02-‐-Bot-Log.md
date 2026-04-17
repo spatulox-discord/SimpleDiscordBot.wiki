@@ -20,6 +20,7 @@ const config: BotConfig = {
 <br>
 
 ## What is `SendableComponent`
+> [See more](https://github.com/spatulox-discord/SimpleDiscordBot/wiki/04-%E2%80%90-Managers#what-is-sendablecomponent)
 ```ts
 // This is a custom type which groups all thing which can be send in a message
 // This can be discordjs builders, all type of SelectMenu, and ActionRowBuilder for messages only

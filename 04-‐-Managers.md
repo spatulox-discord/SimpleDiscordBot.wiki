@@ -1,6 +1,6 @@
 # Overview
-This page compile everything you need to know about the Managers system.
-All method inside all the Managers (except WebhookManager) are static.
+This page compile everything you need to know about the Managers system.<br>
+All method inside all the Managers (except WebhookManager) are static.<br>
 All Manager wiki's have been AI generated based on the code and manually reviewed
 
 

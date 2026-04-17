@@ -1,7 +1,7 @@
 # Overview
 
 
-## What is `SendableComponent` ?
+## What is `SendableComponent`
 We can finally describe in details what is `SendableComponent` !!<br>
 `SendableComponent` is a custom union type that groups all the kinds of data you can “attach” to a message or interaction reply in Discord (embeds, rows, selects, buttons, etc.).<br>It acts as a common interface used across the framework so that all your message‑related helpers (`Bot.message`, `Bot.interaction`, `Bot.log`) accept the same high‑level shape.
 ```ts

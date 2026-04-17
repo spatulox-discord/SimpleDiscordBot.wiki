@@ -1,6 +1,7 @@
 ## Overview
 This page compile everything you need to know about the Managers system.
 All method inside all the Managers (except WebhookManager) are static.
+All Manager wiki's have been AI generated based on the code and manually reviewed
 
 
 ## What is `SendableComponent`
@@ -295,6 +296,66 @@ or
 </details>
 <details>
   <summary>ReactionManager</summary>
+
+## Reaction Manager
+
+`ReactionManager` is a helper class for manipulating message reactions on a Discord server. It lets you programmatically add, remove, inspect, and clear reactions on any message in a text channel, using clean `channel‑id` / `message‑id` identifiers instead of raw Discord.js calls.
+
+<br>
+
+### Core responsibilities
+
+- Add a reaction to a message (emoji as string or `EmojiResolvable`).
+- Remove a specific reaction from a given user.  
+- Fetch all reactions on a message, including per‑emoji counts and reacting users.  
+- Clear all reactions from a message.  
+
+
+<br>
+
+
+### Main methods
+
+```ts
+ReactionManager.add(channelId: string, messageId: string, emoji: string | EmojiResolvable): Promise<void>
+```
+Adds a reaction to a message in the specified text channel.  
+- Throws if the channel is not found or not text‑based.  
+- Logs success and failures via `Log.info` / `Log.error`.  
+
+```ts
+ReactionManager.remove(
+    channelId: string,
+    messageId: string,
+    emoji: string,
+    userId: string
+): Promise<void>
+```
+Removes a reaction emoji from a specific user on a message.  
+- Fetches the channel and message, then resolves the `MessageReaction` for that emoji.  
+- If the reaction or user is not found, it throws an error.  
+
+```ts
+ReactionManager.getAll(channelId: string, messageId: string): Promise<Reaction[]>
+```
+Fetches all reactions on a message as a typed list:
+
+```ts
+interface Reaction {
+    emoji: any;
+    count: number;
+    users: User[];
+}
+```
+
+- For each emoji, fetches the list of users who reacted (via `reaction.users.fetch()`).  
+- Returns an array of `Reaction` objects for easy analysis or reaction‑role logic.
+
+```ts
+ReactionManager.clear(channelId: string, messageId: string): Promise<void>
+```
+Removes **all** reactions from a message.
+
 </details>
 <details>
   <summary>WebhookManager</summary>

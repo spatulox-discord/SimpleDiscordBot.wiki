@@ -5,9 +5,6 @@
 We can finally describe in details what is `SendableComponent` !!<br>
 `SendableComponent` is a custom union type that groups all the kinds of data you can “attach” to a message or interaction reply in Discord (embeds, rows, selects, buttons, etc.).<br>It acts as a common interface used across the framework so that all your message‑related helpers (`Bot.message`, `Bot.interaction`, `Bot.log`) accept the same high‑level shape.
 
-<details>
-  <summary>Yapping about internal implementation...</summary>
-
   ```ts
 // This is a custom type which groups all thing which can be send in a message
 // This can be discordjs builders, all type of SelectMenu, and ActionRowBuilder for messages only
@@ -16,7 +13,13 @@ export type SendableComponent = EmbedBuilder
     | BaseSelectMenuBuilder<any>
     | ActionRowBuilder<MessageActionRowComponentBuilder>;
 ```
-In practice, `SendableComponent` is the output type of several managers such as `ComponentManager`, `EmbedManager`, `ButtonManager`, and `SelectMenuManager`. Each of these managers builds a specific kind of message chunk (embeds, buttons, selects, etc.), and returns something that fits into `SendableComponent`. This lets you write:
+
+<details>
+  <summary>Yapping about internal implementation...</summary>
+
+In practice, `SendableComponent` is the output type of several managers such as `ComponentManager`, `EmbedManager`, `ButtonManager`, and `SelectMenuManager`.<br>
+Each of these managers builds a specific kind of message chunk (embeds, buttons, selects, etc.), and returns something that fits into `SendableComponent`.<br>
+This lets you write:
 ```ts
 // With messages
 Bot.message.send(channel, EmbedManager.success("This is working great !"));

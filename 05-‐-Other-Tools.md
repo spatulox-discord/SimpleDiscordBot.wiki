@@ -2,12 +2,28 @@
 
 ## Utility Tools
 > Tools you might need
-- Time
-- Log
-- SimpleMutex
-- DiscordRegex
-- SimpleColor
+
+<detail>
+    <summary>Time</summary>
+</detail>
+<detail>
+    <summary>Log</summary>
+</detail>
+<detail>
+    <summary>SimpleMutex</summary>
+</detail>
+<detail>
+    <summary>DiscordRegex</summary>
+</detail>
+<detail>
+    <summary>SimpleColor</summary>
+</detail>
 
 ## Specific Framework tools you probably will never use
-- BotEnv
-- SimpleDiscordBotInfo
+
+<detail>
+    <summary>BotEnv</summary>
+</detail>
+<detail>
+    <summary>SimpleDiscordBotInfo</summary>
+</detail>

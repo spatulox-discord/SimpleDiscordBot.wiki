@@ -205,6 +205,94 @@ This simple pattern prevents race conditions on sensitive operations without int
 </details>
 <details>
     <summary>DiscordRegex</summary>
+
+## Discord Regex
+
+`DiscordRegex` is a utility class that provides reusable regular expressions for validating and parsing common Discord entities like `IDs`, `mentions`, `usernames`, and `URLs`. It’s meant to clean up any string‑processing logic that deals with user input or `raw Discord content`.
+
+<br>
+
+### Core behavior
+
+- Exposes a set of static `RegExp` patterns tailored to Discord’s format quirks (mentions, IDs, invites, emojis, etc.).  
+- Includes helper methods to test input against these patterns without manually calling `regex.test(...)`.  
+- Provides `listAll()` so you can inspect or debug which regexes exist and how they look.  
+
+<br>
+
+### Main regex patterns
+
+- `USER_REGEX`, `BOT_REGEX`, `CHANNEL_REGEX`, `ROLE_REGEX`  
+  Match ping‑style mentions like `<@123456789012345678>`, `<@&123456789012345678>`, `<#123456789012345678>` and similar structures.  
+
+- `DISCORD_PING_REGEX`  
+  Combines user, bot, and role ping patterns into one “any‑ping” matcher.  
+
+- `DISCORD_MENTION_REGEX`  
+  Combines pings with channel mentions, so you can check if a string contains any Discord‑style mention.  
+
+- `USER_ID`, `CHANNEL_ID`, `GUILD_ID`, `BOT_ID`  
+  Validate numeric snowflake IDs of expected length (18 or 19 digits).  
+
+- `USERNAME` / `USERNAME_DISCRIM`  
+  Match Discord usernames (and legacy `name#0000`‑style tags).  
+
+- `CHANNEL_MENTION`, `USER_MENTION`, `ROLE_MENTION`  
+  Validate exact‑format mentions and optionally extract the numeric ID via groups.  
+
+- `INVITE`  
+  Matches Discord invite URLs like `discord.gg/XXXX` or `discordapp.com/invite/XXXX`.  
+
+- `EMOJI`  
+  Matches custom Discord emojis (`<a:name:id>`) and a broad range of common Unicode emoji characters.  
+
+<br>
+
+### Helper methods
+
+```ts
+DiscordRegex.isDiscordId(id: string): boolean
+```
+Checks whether a string is a valid Discord ID (user, channel, or guild).  
+
+```ts
+DiscordRegex.isBotMention(mention: string): boolean
+DiscordRegex.isUserMention(mention: string): boolean
+```
+Check if a string is a bot‑ or user‑mention, respectively.  
+
+```ts
+DiscordRegex.isUsername(username: string): boolean
+```
+Checks if a string matches the Discord username format.  
+
+```ts
+DiscordRegex.isAnyMention(text: string): boolean
+```
+Returns `true` if the text contains any Discord mention (user, role, channel, or bot).  
+
+```ts
+DiscordRegex.isDiscordUrl(url: string): boolean
+```
+Returns `true` if the string looks like a Discord‑related URL (any `http(s)://` or `discord.gg/...`‑style link).  
+
+```ts
+DiscordRegex.listAll(): Record<string, RegExp | string>
+```
+Returns an object listing all built‑in regexes and constants, useful for debugging or exporting.  
+
+<br>
+
+### Typical usage
+
+In practice, you:
+
+- Use `DiscordRegex` when validating command arguments (is this a valid ID? mention? invite URL?).  
+- Call methods like `isDiscordId`, `isAnyMention`, or `isDiscordUrl` instead of writing raw regex tests.  
+- Optionally inspect patterns via `listAll()` during development or troubleshooting.  
+
+This keeps your code clean and avoids spreading Discord‑specific regex logic across multiple files.  
+
 </details>
 <details>
     <summary>SimpleColor</summary>

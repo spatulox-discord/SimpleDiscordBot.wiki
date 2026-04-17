@@ -363,15 +363,6 @@ BotEnv.dev: boolean
 ```
 Indicates whether the bot is running in development mode, based on the presence of `DISCORD_BOT_DEV` (true if set, false otherwise).  
 
-<br>
-
-### Typical usage
-
-In practice, you:
-
-- Import `BotEnv` and use `BotEnv.token` when booting the Discord client: `new Client({ ... }).login(BotEnv.token)`.  
-- Use `BotEnv.dev` to enable or disable dev‑only features or logging levels.  
-
 </details>
 <details>
     <summary>SimpleDiscordBotInfo</summary>

@@ -1127,7 +1127,7 @@ In practice, you:
 
 `GuildManager.channel` is the base manager for guild‑based channels. It provides helpers to find, list, and create channels in a guild, with proper logging and error handling.  
 
-### Main methods
+### Main/Basic shared methods
 
 - `find(channelId: string): Promise<GuildBasedChannel | null>`  
   Finds a channel by ID anywhere in the bot’s connected guilds, skipping DMs.
@@ -1149,6 +1149,8 @@ In practice, you:
 
 This class is not meant to be used directly in most cases; instead, it serves as the base for more specialized channel‑type managers.
 You shoudl instead use :
+
+### Specialized class
 
 ```ts
 GuildManager.channel.any    // Check if it's a guild channel before sending back an answer

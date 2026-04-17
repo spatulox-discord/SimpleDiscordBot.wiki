@@ -1153,13 +1153,13 @@ You shoudl instead use :
 ### Specialized class
 
 ```ts
-GuildManager.channel.any    // Check if it's a guild channel before sending back an answer
-GuildManager.channel.forum  // Check if it's a forum channel before sending back an answer
-GuildManager.channel.news   // Check if it's a news channel before sending back an answer
-GuildManager.channel.stage  // Check if it's a stage channel before sending back an answer
-GuildManager.channel.text   // Check if it's a text channel before sending back an answer
+GuildManager.channel.any    // Check if it's a guild  channel before sending back an answer
+GuildManager.channel.forum  // Check if it's a forum  channel before sending back an answer
+GuildManager.channel.news   // Check if it's a news   channel before sending back an answer
+GuildManager.channel.stage  // Check if it's a stage  channel before sending back an answer
+GuildManager.channel.text   // Check if it's a text   channel before sending back an answer
 GuildManager.channel.thread // Check if it's a thread channel before sending back an answer
-GuildManager.channel.voice  // Check if it's a voice channel before sending back an answer
+GuildManager.channel.voice  // Check if it's a voice  channel before sending back an answer
 ```
 
 </details>

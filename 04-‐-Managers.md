@@ -993,6 +993,72 @@ or
  GuildManager is a class which compile everything related to Discord guilds
 <details>
   <summary>GuildManager.role</summary>
+
+## Role Manager
+
+`GuildManager.role` is a helper class for managing guild roles on `GuildMember` objects. It provides simple, cache‑based operations to `add`, `remove`, `toggle`, and check roles without directly dealing with Discord’s `member.roles` API.
+
+<br>
+
+### Core behavior
+
+- Works only on the **cached roles** of the provided `GuildMember` (no automatic role fetching).  
+- Logs detailed info/errors for each operation, making it easy to debug role‑based logic.  
+
+<br>
+
+### Add / remove roles
+
+```ts
+GuildManager.role.add(member: GuildMember, roleId: Snowflake): Promise<boolean>
+```
+Adds a role to a member.  
+- Returns `false` if the role is not found in cache or the Discord API call fails.  
+
+```ts
+GuildManager.role.remove(member: GuildMember, roleIdOrName: Snowflake | string): Promise<boolean>
+```
+Removes a role by ID or name.  
+- Supports `roleId` (string ID) or role name (case‑insensitive).  
+- Returns `false` if the role is not found or the API call fails.  
+
+<br>
+
+### Toggle roles
+
+```ts
+GuildManager.role.toggle(member: GuildMember, roleIdOrName: Snowflake | string): Promise<'added' | 'removed'>
+```
+Toggles a role on a member:  
+- If the member already has the role → `remove` and return `'removed'`.  
+- If the member does not have it → `add` and return `'added'`.  
+- Throws an error if the role cannot be found at all.  
+
+<br>
+
+### Check role membership
+
+```ts
+GuildManager.role.hasRole(member: GuildMember, roleIdOrName: Snowflake | string): boolean
+```
+Checks whether the member has the specified role, by either:
+- `roleId` (exact ID match in cache).  
+- Role name (case‑insensitive string match).  
+
+Returns `true` or `false` synchronously.  
+
+<br>
+
+### Typical usage
+
+In practice, you:
+
+- Use `add()` / `remove()` for one‑off role assignments or removals (e.g. verification, auto‑roles).  
+- Use `toggle()` for “join‑leave‑toggle”‑style flows (e.g. self‑assignable roles via buttons/selects).  
+- Use `hasRole()` to gate behavior or display based on a member’s role state.  
+
+All methods are designed to work with already‑fetched `GuildMember` instances, so make sure to resolve the member before calling `GuildManager.role`.  
+
 </details>
 <details>
   <summary>GuildManager.user</summary>

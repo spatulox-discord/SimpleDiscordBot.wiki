@@ -15,7 +15,7 @@ export type SendableComponent = EmbedBuilder
 
 ## Message Wrapper
 
-### Main method
+### Main methods
 ```ts
 Bot.message.send(channel, content) // → for channels (TextChannel, DMChannel, ThreadChannel or channel ID 
 Bot.message.sendDM(user, content) // → for users (User, GuildMember or user ID string).

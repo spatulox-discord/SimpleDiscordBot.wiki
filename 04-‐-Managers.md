@@ -727,6 +727,98 @@ In practice, you typically:
 
 <details>
   <summary>PaginationManager</summary>
+
+## Pagination Manager
+
+`PaginationManager` is a helper class that creates simple button‑based pagination for arrays of pages (`embeds` + optional `content`). It sets up a message‑collector for buttons and lets the user navigate between pages with “first / previous / stop / next / last” controls.
+
+<br>
+
+### Core concepts
+
+- A page is defined as:
+
+```ts
+interface Page {
+    embed: EmbedBuilder;
+    content?: string;
+}
+```
+
+- Uses `ButtonManager` to generate a standardized row of navigation buttons.  
+- Creates a `MessageComponentCollector` on the channel to listen only to the invoking user’s interactions.
+
+<br>
+
+### Creation method
+
+```ts
+PaginationManager.create(
+    pages: Page[],
+    interaction: any,
+    options: { time?: number; idle?: number } = {}
+)
+```
+
+- `pages`: array of `Page` objects (at least one required).  
+- `interaction`: the interaction (command / button / select, etc.) whose user will control the paginator.  
+- `options.time`: maximum total lifetime of the collector in milliseconds (default `60000` ≈ 1 minute).  
+- `options.idle`: idle timeout (no interactions) after which the collector stops (default `15000`).
+
+If `pages` is empty or not provided, it logs an error and returns `null`.
+
+<br>
+
+### Button & interaction flow
+
+- Creates a row of five buttons via `ButtonManager.secondary()`, with emojis:
+
+  - `⏪` `pag_first`  
+  - `⬅️` `pag_prev`  
+  - `⏹️` `pag_stop`  
+  - `➡️` `pag_next`  
+  - `⏩` `pag_last`  
+
+- The custom‑IDs are scoped to the interaction ID (e.g. `pag_first_${interaction.id}`) so multiple paginators on the same channel won’t clash.
+
+- On `collect`:
+
+  - `pag_first` / `pag_prev` / `pag_next` / `pag_last` update the `currentPage` index.  
+  - `pag_stop` stops the collector and disables all buttons on the message.  
+  - The reply is updated with the current page’s `embed` and `content`, and the row is rebuilt with `disabled` state for `pag_first` / `pag_prev` on the first page and `pag_next` / `pag_last` on the last page.  
+
+If the page index becomes invalid, the collector is stopped and the message is replaced with an error‑style reply without components.
+
+<br>
+
+### Returned value
+
+`create()` returns an object with two fields:
+
+```ts
+{
+    collector: MessageComponentCollector<ButtonInteraction>,
+    replyContent: {
+        embeds: [EmbedBuilder],
+        components: [ActionRowBuilder<ButtonBuilder>]
+    }
+}
+```
+
+- `collector`: you can stop or listen to it manually if needed.  
+- `replyContent`: the initial payload you should pass into `interaction.reply()` / `editReply()` or `channel.send()` to start the pagination.  
+
+<br>
+
+### Practical usage
+
+In practice, you:
+
+1. Build an array of `EmbedBuilder`s as `Page` instances.  
+2. Call `PaginationManager.create(pages, interaction, { time })` and store the result.  
+3. Send the `replyContent` as your first reply.  
+4. Let the built‑in collector handle page‑navigation interactions.  
+
 </details>
 
 <details>

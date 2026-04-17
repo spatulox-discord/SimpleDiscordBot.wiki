@@ -336,7 +336,67 @@ This enum keeps your color scheme consistent and easy to change in one place, wh
 
 <details>
     <summary>BotEnv</summary>
+
+## BotEnv (Environment helper)
+
+`BotEnv` is a small, read‑only utility that centralizes access to your bot’s critical environment variables. It prevents tokens and client IDs from being scattered around the codebase and adds basic validation where appropriate.
+
+<br>
+
+### What it does
+
+- Loads sensitive values from `process.env` in a typed, safe way, throwing errors if they are missing or malformed.  
+- Exposes a minimal interface so you can import `BotEnv` anywhere instead of directly touching `process.env`.  
+
+<br>
+
+### Exposed properties
+
+```ts
+BotEnv.token: string
+```
+Returns the Discord bot token from `DISCORD_BOT_TOKEN`.  
+- Throws if the environment variable is missing.  
+
+```ts
+BotEnv.dev: boolean
+```
+Indicates whether the bot is running in development mode, based on the presence of `DISCORD_BOT_DEV` (true if set, false otherwise).  
+
+<br>
+
+### Typical usage
+
+In practice, you:
+
+- Import `BotEnv` and use `BotEnv.token` when booting the Discord client: `new Client({ ... }).login(BotEnv.token)`.  
+- Use `BotEnv.dev` to enable or disable dev‑only features or logging levels.  
+
 </details>
 <details>
     <summary>SimpleDiscordBotInfo</summary>
+
+## Simple Discord Bot Info
+
+`SimpleDiscordBotInfo` is a small, static object that exposes basic metadata from simepldiscordbot project’s `package.json` file. It centralizes basic package information so you can use it anywhere.
+
+<br>
+
+### What it exposes
+
+- `name` → the package name (`pkg.name`)  
+- `version` → the current version string (`pkg.version`)  
+- `author` → package author/maintainer (`pkg.author`)  
+- `description` → short description of the bot (`pkg.description`)  
+- `license` → software license identifier (`pkg.license`)  
+
+<br>
+
+### Typical usage
+
+In practice, you:
+- Why would you use it lol ?
+
+This keeps package‑level metadata easily accessible and consistent across the framework.  
+
 </details>

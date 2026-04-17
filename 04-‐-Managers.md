@@ -1123,11 +1123,11 @@ In practice, you:
   <summary>GuildManager.channel</summary>
 
 
-### GuildChannelManager
+## GuildChannelManager
 
 `GuildManager.channel` is the base manager for guild‑based channels. It provides helpers to find, list, and create channels in a guild, with proper logging and error handling.  
 
-#### Main methods
+### Main methods
 
 - `find(channelId: string): Promise<GuildBasedChannel | null>`  
   Finds a channel by ID anywhere in the bot’s connected guilds, skipping DMs.

@@ -19,6 +19,8 @@ Bot.message.send(channel, EmbedManager.success("This is working great !"));
 Bot.message.send(channel, SelectMenuManager.users("users_menu"));
 // Or with interactions
 Bot.interaction.send(interaction, ComponentManager.success("This is working great !"));
+// Or with logs
+Bot.log.info(EmbedManager.success("This is working great !"));
 ```
 without having to manually convert each manager’s result into a raw `MessageCreateOptions` or `InteractionReplyOptions`.
 

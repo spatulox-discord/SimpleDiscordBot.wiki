@@ -991,6 +991,115 @@ or
 
 # GuildManager
  GuildManager is a class which compile everything related to Discord guilds
+
+<details>
+  <summary>GuildManager</summary>
+
+## Guild Manager
+
+`GuildManager` is the central hub for interacting with Discord guilds (servers) in your bot. It exposes a high‑level API to find guilds, list members, manage bans, move voice‑channel users, and reuse sub‑managers like `role`, `user`, `channel`, and `invite`.
+
+<br>
+
+### Sub‑managers
+
+```ts
+GuildManager.role;
+GuildManager.user;
+GuildManager.channel;
+GuildManager.invite;
+```
+
+- `role` → manage roles on members (add, remove, toggle, check).  
+- `user` → work with guild members, including voice‑actions and moderation.  
+- `channel` → access channel‑type‑specific helpers (text, forums, etc.).  
+- `invite` → create, list, and delete invites.  
+
+These are static references so you can call helpers like `GuildManager.role.toggle(...)` or `GuildManager.user.rename(...)`.
+
+<br>
+
+### Guild listing & lookup
+
+```ts
+GuildManager.list(): Guild[]
+```
+Returns all guilds the bot is in, as an array of `Guild` objects.  
+
+```ts
+GuildManager.find(guild_id: string): Promise<Guild | null>
+```
+Finds a guild by ID, using the cache first, then fetch it if needed.  
+- Returns `null` and logs an error if the guild cannot be found.  
+
+<br>
+
+### Channel & member lookup
+
+```ts
+GuildManager.searchChannel(guildId: string, channelId: string): Promise<Channel | null>
+```
+You should user GuildManager.channel.[type].find()<br>
+Searches for a channel (any type) inside a specific guild, using `GuildManager.channel.findInGuild()`.
+
+```ts
+GuildManager.searchMember(memberId: string, guildId: string): Promise<GuildMember | null>
+GuildManager.isMemberInGuild(memberId: string, guildId: string): Promise<boolean>
+```
+- `searchMember` → fetches a `GuildMember` from a guild, with logging and error handling.  
+- `isMemberInGuild` → checks whether a user is still a member of the guild, using `GuildManager.user.isInGuild()`.  
+- Both are thin helpers built on top of the user‑manager layer.  
+
+<br>
+
+### Member list & ban utilities
+
+```ts
+GuildManager.fetchAllMembers(
+    guildId: string | Guild,
+    MAX_ATTEMPTS?: number,
+    RETRY_DELAY?: number
+): Promise<Collection<string, GuildMember>>
+```
+Fetches all members of a guild with retry logic for heavy operations.  
+- Returns a `Collection` of `GuildMember`s, or throws after all attempts fail. [web:171]  
+
+```ts
+GuildManager.listban(guildId: string, limit?: number): Promise<GuildBan[]>
+```
+Lists all bans (or up to `limit`) from a guild.  
+- Throws an error if the guild cannot be resolved or bans cannot be fetched.  
+
+<br>
+
+### Voice‑channel move helper
+
+```ts
+GuildManager.moveMember(
+    memberId: string,
+    fromChannelId: string,
+    toChannelId: string
+): Promise<boolean>
+```
+Moves a member from one voice/stage channel to another.  
+- Validates that:
+  - The member is in `fromChannelId`.  
+  - Both channels are voice/stage channels.  
+- Returns `true` on success, `false` on error, with detailed logging.  
+
+<br>
+
+### Typical usage
+
+In practice, you:
+
+- Use `GuildManager.find(guildId)` and `list()` as your main entry points to guild‑scoped operations.  
+- Use `role`, `user`, `channel`, and `invite` for specific actions (roles, moderation, channels, invites).  
+- Call `fetchAllMembers()` when you need full member lists (e.g. stats, analytics).  
+- Call `moveMember()` when implementing voice‑management commands or systems.  
+
+</details>
+
 <details>
   <summary>GuildManager.role</summary>
 
@@ -1231,6 +1340,76 @@ GuildManager.channel.voice  // Check if it's a voice  channel before sending bac
 </details>
 <details>
   <summary>GuildManager.invite</summary>
+
+## Invite Manager
+
+`GuildManager.invite` is a helper class for managing Discord invitations (invite links) for guild channels. It centralizes `creating`, `listing`, and `deleting` invites in a clean, type‑safe way with structured options and clear logging.
+
+<br>
+
+### Core behavior
+
+- Uses `GuildChannelManager.find(channelId)` to locate the target channel.
+- Logs detailed info/errors for each operation, so you can track invite creation, deletion, and listing.  
+
+<br>
+
+### Creating invites
+
+```ts
+InviteManager.create(
+    channelId: string,
+    options: {
+        maxAge?: number;
+        maxUses?: number;
+        reason?: string;
+        temporary?: boolean;
+    }
+): Promise<Invite>
+```
+Creates a new invite for a channel.  
+- `channelId`: ID of the target text/voice channel.  
+- `maxAge`: maximum lifetime in seconds (default `86400` = 24h).  
+- `maxUses`: maximum number of uses (0 = unlimited).  
+- `temporary`: whether the invite is temporary (kicks users on disconnect).  
+- `reason`: audit‑log reason.  
+
+Returns the created `Invite` object with `code`, `guild`, and metadata.  
+
+<br>
+
+### Deleting invites
+
+```ts
+InviteManager.delete(invite: Invite): Promise<boolean>
+```
+Deletes an existing invite.  
+- Uses `invite.delete()` and returns `true` on success, `false` on failure.  
+- Logs deletion both on success and error.  
+
+<br>
+
+### Listing invites
+
+```ts
+InviteManager.list(guildId: string): Promise<Invite[]>
+```
+Fetches all invites for a guild.  
+- Resolves the guild via `GuildManager.find(guildId)`.  
+- Throws an error if the guild or invites cannot be fetched.  
+
+<br>
+
+### Typical usage
+
+In practice, you:
+
+- Use `create(channelId, options)` when you want to generate a one‑off or controlled‑use invite link (e.g. for a voice session or event).  
+- Use `list(guildId)` to inspect or audit existing invites.  
+- Use `delete(invite)` to revoke or clean up an invite programmatically.  
+
+This manager gives you a simple, consistent API for invite‑related tasks without reaching into raw Discord.js invites.  
+
 </details>
 
 <br>

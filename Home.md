@@ -6,7 +6,7 @@ Some parts of the wiki have been AI Generated based on the code and manually rev
 
 <br>
 
-It provide :
+This wiki provide :
 - Simple [Bot setup](https://github.com/spatulox-discord/SimpleDiscordBot/wiki/01-%E2%80%90-Starting)
 - Simple [Discord/Console logging system](https://github.com/spatulox-discord/SimpleDiscordBot/wiki/02-%E2%80%90-Bot-Log)
 - Simple [Bot message system](https://github.com/spatulox-discord/SimpleDiscordBot/wiki/03-%E2%80%90-Bot-Message-and-Interaction-wrapper)

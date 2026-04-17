@@ -561,7 +561,7 @@ Returns an `InteractionEditReplyOptions`.
 
 <br>
 
-#### Practical usage
+### Practical usage
 
 In practice, you typically:
 
@@ -1005,7 +1005,7 @@ or
 
 <br>
 
-#### Member lookup
+### Member lookup
 
 ```ts
 GuildManager.user.findInGuild(guild: string | Guild, memberId: string): Promise<GuildMember | null>
@@ -1022,7 +1022,7 @@ Checks whether a user is still present in a guild.
 
 <br>
 
-#### Sending DMs
+### Sending DMs
 
 ```ts
 GuildManager.user.send(

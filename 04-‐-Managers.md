@@ -103,26 +103,42 @@ Pre‑themed variants for `success`, `debug`, and `error` containers, each with 
 ### Field & layout helpers
 
 ```ts
-interface ComponentManagerField {
-    name?: string;
-    value: string;
+type OptionalText = {
     separator?: SeparatorSpacingSize | false;
-}
+    name?: never;
+    value?: never;
+};
 
-// You can't have a thumbnail and an accessory at the same time
-interface ComponentManagerFieldThumbnail extends ComponentManagerField {
-    thumbnailUrl: string;
-}
+type RequiredText = {
+    separator?: SeparatorSpacingSize | false;
+    name: string;
+    value: string;
+};
 
-interface ComponentManagerFieldAccessory extends ComponentManagerField {
-    button: ButtonBuilder | ButtonBuilder[];
-}
+type BasicComponentManagerField = OptionalText | RequiredText;
+type ComponentManagerFieldThumbnail = RequiredText & { thumbnailUrl: string };
+type ComponentManagerFieldAccessory = BasicComponentManagerField & { button: ButtonBuilder | ButtonBuilder[] };
+export type ComponentManagerField = (ComponentManagerFieldAccessory | ComponentManagerFieldThumbnail | BasicComponentManagerField)
+
+// This means : 'name' & 'value' are both mandatory/optionally at the same time
+{name: string, value: string, separator?: SeparatorSpacingSize | false}
+{name: string, value: string, separator?: SeparatorSpacingSize | false, thumbnailUrl: string}
+{name: string, value: string, separator?: SeparatorSpacingSize | false, button: ButtonBuilder | ButtonBuilder[]}
+
+{separator?: SeparatorSpacingSize | false, thumbnailUrl: string}
+{separator?: SeparatorSpacingSize | false, button: ButtonBuilder | ButtonBuilder[]}
+
 ```
 
 ```ts
 ComponentManager.field(container: ContainerBuilder, field: ComponentManagerField): ContainerBuilder
 ```
-Adds a field (name + value) into the container, optionally with a thumbnail or button accessory + separator.
+**Adds content to the container** with flexible text display:
+- **Text field**: `{ name, value }` (+ optional separator)
+- **Button accessory**: `{ button }` OR `{ name, value, button }` (+ optional separator)  
+- **Thumbnail accessory**: `{ name, value, thumbnailUrl }` (+ optional separator)
+
+**Text rule**: `name` & `value` are **always paired** (both present OR both absent).
 
 ```ts
 ComponentManager.fields(container: ContainerBuilder, fields: ComponentManagerField[]): ContainerBuilder

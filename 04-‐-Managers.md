@@ -103,29 +103,25 @@ Pre‑themed variants for `success`, `debug`, and `error` containers, each with 
 ### Field & layout helpers
 
 ```ts
-type OptionalText = {
+type BasicText = {
     separator?: SeparatorSpacingSize | false;
-    name?: never;
-    value?: never;
-};
+    name?: string;
+}
+type OptionalText = BasicText & { value?: string; };
+type RequiredText = BasicText & { value: string; };
 
-type RequiredText = {
-    separator?: SeparatorSpacingSize | false;
-    name: string;
-    value: string;
-};
-
-type BasicComponentManagerField = OptionalText | RequiredText;
 type ComponentManagerFieldThumbnail = RequiredText & { thumbnailUrl: string };
-type ComponentManagerFieldAccessory = BasicComponentManagerField & { button: ButtonBuilder | ButtonBuilder[] };
-export type ComponentManagerField = (ComponentManagerFieldAccessory | ComponentManagerFieldThumbnail | BasicComponentManagerField)
+type ComponentManagerFieldAccessory = OptionalText & { button: ButtonBuilder | ButtonBuilder[] };
+export type ComponentManagerField = (ComponentManagerFieldAccessory | ComponentManagerFieldThumbnail | OptionalText)
 
-// This means : 'name' & 'value' are both mandatory/optionally at the same time
+// Some of the possible objects : 
+{value: string, separator?: SeparatorSpacingSize | false}
+{name: string, separator?: SeparatorSpacingSize | false}
 {name: string, value: string, separator?: SeparatorSpacingSize | false}
 {name: string, value: string, separator?: SeparatorSpacingSize | false, thumbnailUrl: string}
 {name: string, value: string, separator?: SeparatorSpacingSize | false, button: ButtonBuilder | ButtonBuilder[]}
 
-{separator?: SeparatorSpacingSize | false, thumbnailUrl: string}
+{value: string, separator?: SeparatorSpacingSize | false, thumbnailUrl: string}
 {separator?: SeparatorSpacingSize | false, button: ButtonBuilder | ButtonBuilder[]}
 
 ```
@@ -136,7 +132,7 @@ ComponentManager.field(container: ContainerBuilder, field: ComponentManagerField
 **Adds content to the container** with flexible text display:
 - **Text field**: `{ name, value }` (+ optional separator)
 - **Button accessory**: `{ button }` OR `{ name, value, button }` (+ optional separator)  
-- **Thumbnail accessory**: `{ name, value, thumbnailUrl }` (+ optional separator)
+- **Thumbnail accessory**: `{ name, value, thumbnailUrl }` (+ optional separator) // the thumbnail is the only one to require name & value
 
 **Text rule**: `name` & `value` are **always paired** (both present OR both absent).
 

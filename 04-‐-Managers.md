@@ -1528,13 +1528,13 @@ In practice, you:
 
 ## Cache Manager
 
-`CacheManager` is a filesystem‑based persistence helper for your bot, using a `.simplediscordbotcache` directory (or a bot‑named variant) to store simple JSON files per “cache ID”. It’s a lightweight way to keep data across restarts without a full database.
+`CacheManager` is a filesystem‑based persistence helper for your bot, using a `.utilscache` directory to store simple JSON files per “cache ID”. It’s a lightweight way to keep data across restarts without a full database.
 
 <br>
 
 ### Core behavior
 
-- Stores each cache as a separate `.json` file under `./.simplediscordbotcache/<clean_cache_id>.json`.  
+- Stores each cache as a separate `.json` file under `./.utilscache/<clean_cache_id>.json`.  
 - Uses `FileManager` under the hood to read/write JSON and manage the cache directory.  
 - Accepts any JSON‑serializable data and returns `false` on error instead of throwing.  
 
@@ -1542,8 +1542,15 @@ In practice, you:
 
 ### Directory & file naming
 
-- The base directory is `./.<simplediscordbotcache>` by default.  
+- The base directory is `./.<utilscache>` by default.  
+
+<details>
+  <summary>note for version <= 2.2.1</summary>
+
+- Cache directory is named `.simplediscordbotcache`
 - If `Bot.config.botName` is set, the folder becomes `./.<botname>cache` with special characters normalized.  
+
+</details>
 
 <br>
 
@@ -1668,17 +1675,33 @@ Reads a JSON file and returns its parsed content as type `T`, or `false` on erro
 FileManager.writeJsonFile(
     directoryPath: string,
     filename: string,
+    data: any
+): Promise<boolean>
+```
+<details>
+  <summary>Note for version <= 2.2.1</summary>
+
+```ts
+FileManager.writeJsonFile(
+    directoryPath: string,
+    filename: string,
     data: any,
     sendErrorToErrorChannel?: boolean
 ): Promise<boolean>
 ```
+
+Where :
+- If `sendErrorToErrorChannel === true`, logs the error as an embed via `Bot.log.info(EmbedManager.error(...))`; otherwise, uses plain `Log.error`.  
+
+
+</details>
+
 Saves `data` as a JSON file:
 
 - Creates the target directory recursively with `fs.mkdir(..., { recursive: true })`.  
 - Appends `.json` to the filename if not present.  
 - Serializes `data` with `JSON.stringify(..., null, 2)` for human‑readable output.  
 - Returns `true` on success, `false` on failure.  
-- If `sendErrorToErrorChannel === true`, logs the error as an embed via `Bot.log.info(EmbedManager.error(...))`; otherwise, uses plain `Log.error`.  
 
 <br>
 

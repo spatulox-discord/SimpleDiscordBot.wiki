@@ -8,6 +8,13 @@
 
  This class comes from the [@spatulox/utils Time](https://github.com/spatulox-discord/utils/wiki/03-%E2%80%90-Time) package
 
+<details>
+    <summary>Note for version <= 2.2.1</summary>
+
+- This class work the same way, but is not part of the @spatulox/utils package
+
+</details>
+
 ### In short
 
 - Use `Time.second.SEC_10`, `Time.minute.MIN_05`, `Time.hour.HOUR_01`, `Time.day.DAY_07`, etc., instead of `10000`, `300000`, `3600000`, `604800000`.  
@@ -20,6 +27,13 @@
 
 ## Log
  This class comes from the [@spatulox/utils Log](https://github.com/spatulox-discord/utils/wiki/04-%E2%80%90-Log) package
+
+<details>
+    <summary>Note for version <= 2.2.1</summary>
+
+- This class work the same way, but is not part of the @spatulox/utils package
+
+</details>
 
 ### In short
 
@@ -38,6 +52,13 @@ This gives you a clean, unified way to log across the entire framework without r
 ## Simple Mutex
 
  This class comes from the [@spatulox/utils SimpleMutex](https://github.com/spatulox-discord/utils/wiki/05-%E2%80%90-SimpleMutex) package
+
+<details>
+    <summary>Note for version <= 2.2.1</summary>
+
+- This class work the same way, but is not part of the @spatulox/utils package
+
+</details>
 
 ### In short
 

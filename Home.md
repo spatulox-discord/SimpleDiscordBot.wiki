@@ -18,3 +18,6 @@ This wiki provide :
 ***
 
 This framework bundle the [DiscordInteractionManager](https://github.com/spatulox-discord/DiscordInteractionManager) dependency
+
+
+Feel free to ask any question on the [Discord](https://discord.gg/bAAZebKKYS)

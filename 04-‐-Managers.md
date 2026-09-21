@@ -148,7 +148,7 @@ Reusable helper to create a separator with divider and spacing.
 
 <br>
 
-### Media, select menus & files
+### Media, select menus, charts & files
 
 ```ts
 ComponentManager.mediaGallery(container: ContainerBuilder, medias: {url: string, spoiler?: boolean}[]): ContainerBuilder
@@ -160,6 +160,23 @@ export type SelectMenuList = StringSelectMenuBuilder | UserSelectMenuBuilder | R
 ComponentManager.selectMenu(container: ContainerBuilder, selectMenu: SelectMenuList | SelectMenuList[]): ContainerBuilder
 ```
 Wraps `SelectMenuList` (from `SelectMenuManager`) into `ActionRowBuilder` of select menus and adds them to the container.  
+
+```ts
+ComponentManager.chart(
+    container: ContainerBuilder,
+    chart: TextDisplayBuilder | TextDisplayBuilder[],
+    separator?: SeparatorSpacingSize | false
+): ContainerBuilder
+```
+Adds one chart, or a list of charts, built by [`ChartManager`](#chart-manager) to the container, instead of calling `container.addTextDisplayComponents()` yourself.  
+Unlike `field()`, **no separator is added by default** : stacked charts are meant to be read as one block. Pass a `SeparatorSpacingSize` to get one after each chart.
+
+```ts
+ComponentManager.chart(container, ChartManager.progressBars([
+    {label: "CPU", value: 32.7},
+    {label: "Memory", value: 81.25},
+]), SeparatorSpacingSize.Small)
+```
 
 ```ts
 interface ComponentManagerFileInput {
@@ -236,11 +253,11 @@ Converts a `ContainerBuilder` into a `InteractionEditReplyOptions` that can be p
 
 In practice, you typically:
 
-    1. Build a container with `ComponentManager.create()` / `simple()` / `fields()` / `mediaGallery()` / `selectMenu()` / `file()`.  
+    1. Build a container with `ComponentManager.create()` / `simple()` / `fields()` / `mediaGallery()` / `selectMenu()` / `chart()` / `file()`.  
     2. Pass the result into `Bot.message.send()` or `Bot.interaction.send()` as a `SendableComponent`‑compatible structure.  
 or
 
-    1. Build a container with `ComponentManager.create()` / `simple()` / `fields()` / `mediaGallery()` / `selectMenu()` / `file()`.  
+    1. Build a container with `ComponentManager.create()` / `simple()` / `fields()` / `mediaGallery()` / `selectMenu()` / `chart()` / `file()`.  
     2. Convert it to `MessageCreateOptions` or interaction options using `toMessage()` / `toInteraction()` / `toInteractionEdit()`.  
     3. Pass the result into `channel.send()`, `user.send()`, `member.send()` or `interaction.reply()`/`interaction.edit()`
 
@@ -269,6 +286,7 @@ Memory : ▁▂▃▂▄▆█▇▇██ 81.0 %
 - Static class, nothing to instantiate and nothing to register.
 - **Each `TextDisplay` costs 1 component** against the 40 components budget of a message. The grouped forms (`progressBars()`, `sparklines()`) render every row into a *single* `TextDisplay`, so a six line dashboard costs 1 component instead of 6.
 - Nothing is stateful : keep your series yourself and re-render.
+- Drop a chart into a container with [`ComponentManager.chart(container, chart)`](#component-manager), which takes a single chart or a list of them.
 
 <br>
 
@@ -381,15 +399,18 @@ A flat serie has no scale, so there is nothing to normalise against. Rendering i
 import {ChartManager, ComponentManager} from "@spatulox/simplediscordbot";
 
 const container = ComponentManager.create({title: "Host metrics"})
-    .addTextDisplayComponents(ChartManager.progressBars([
+
+ComponentManager.chart(container, [
+    ChartManager.progressBars([
         {label: "CPU", value: 32.7},
         {label: "Memory", value: 81.25},
         {label: "Disk", value: 128, max: 512, options: {unit: "GB", decimals: 0}},
-    ]))
-    .addTextDisplayComponents(ChartManager.sparklines([
+    ]),
+    ChartManager.sparklines([
         {label: "CPU", values: cpuHistory},
         {label: "Memory", values: memHistory},
-    ], {unit: "%"}));
+    ], {unit: "%"}),
+]);
 
 await channel.send(ComponentManager.toMessage(container));
 ```

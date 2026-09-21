@@ -51,7 +51,7 @@ So you can think of `SendableComponent` as the common “language” your manage
 
 # Message Manager
 Message Managers are a group of utility managers that provide tools for working with messages in the bot.  
-They handle things like embeds, components, and webhooks, and are designed to simplify message‑related operations.
+They handle things like embeds, components, charts and webhooks, and are designed to simplify message‑related operations.
 
 <details>
   <summary>ComponentManager</summary>
@@ -243,6 +243,156 @@ or
     1. Build a container with `ComponentManager.create()` / `simple()` / `fields()` / `mediaGallery()` / `selectMenu()` / `file()`.  
     2. Convert it to `MessageCreateOptions` or interaction options using `toMessage()` / `toInteraction()` / `toInteractionEdit()`.  
     3. Pass the result into `channel.send()`, `user.send()`, `member.send()` or `interaction.reply()`/`interaction.edit()`
+
+</details>
+<details>
+  <summary>ChartManager</summary>
+
+## Chart Manager
+
+`ChartManager` draws text based charts for **Components V2**. Discord has no chart component, so gauges and curves are rendered with unicode blocks inside a `TextDisplayBuilder`, which you drop into a `ContainerBuilder` built by [`ComponentManager`](#component-manager).
+
+```
+CPU    : ███░░░░░░░ 32.7 %
+Memory : ████████░░ 81.3 %
+Disk   : ███░░░░░░░ 128 GB
+
+CPU    : ▁▂▁▅▆▄▃▅█▇▅ 32.0 %
+Memory : ▁▂▃▂▄▆█▇▇██ 81.0 %
+```
+
+<br>
+
+### Core concepts
+
+- Output type: `TextDisplayBuilder`, so a chart is a normal Components V2 text component.
+- Static class, nothing to instantiate and nothing to register.
+- **Each `TextDisplay` costs 1 component** against the 40 components budget of a message. The grouped forms (`progressBars()`, `sparklines()`) render every row into a *single* `TextDisplay`, so a six line dashboard costs 1 component instead of 6.
+- Nothing is stateful : keep your series yourself and re-render.
+
+<br>
+
+### Main factory methods
+
+```ts
+ChartManager.progressBar(label: string, value: number, max?: number, options?: ProgressBarOptions): TextDisplayBuilder
+```
+One gauge, `CPU : ███░░░░░░░ 32.7 %`. `max` defaults to `100`.
+
+```ts
+ChartManager.progressBars(rows: ProgressBarRow[], options?: ProgressBarOptions): TextDisplayBuilder
+```
+Several gauges in a single `TextDisplay`, labels padded so the bars start at the same column.
+
+```ts
+ChartManager.sparkline(label: string, values: number[], options?: SparklineOptions): TextDisplayBuilder
+```
+A one line curve, `RAM : ▁▂▃▅▇█▆▄▃▂▁ 62 %`. One block per point, the latest value printed at the end because a curve alone carries no scale.
+
+```ts
+ChartManager.sparklines(rows: SparklineRow[], options?: SparklinesOptions): TextDisplayBuilder
+```
+Several curves stacked in a single `TextDisplay`, aligned the same way.
+
+<br>
+
+### Options
+
+```ts
+export interface ProgressBarOptions {
+    width?: number      // bar width in characters, default 10
+    filled?: string     // default "█"
+    empty?: string      // default "░"
+    showValue?: boolean // default true
+    unit?: string       // default "%"
+    decimals?: number   // default 1
+    codeBlock?: boolean // default false
+}
+
+export interface SparklineOptions {
+    min?: number        // fixed low bound, else deduced from the serie
+    max?: number        // fixed high bound, else deduced from the serie
+    maxPoints?: number  // keep only the N most recent points, default 50
+    showValue?: boolean // default true
+    unit?: string       // default ""
+    decimals?: number   // default 1
+    codeBlock?: boolean // default false
+}
+
+export interface SparklinesOptions extends SparklineOptions {
+    sharedScale?: boolean // default false, see below
+}
+
+export interface ProgressBarRow { label: string; value: number; max?: number; options?: ProgressBarOptions }
+export interface SparklineRow   { label: string; values: number[]; options?: SparklineOptions }
+```
+
+The per row `options` override the ones passed to `progressBars()` / `sparklines()`, which is how one row can be printed in `GB` while the others stay in `%`.
+
+<br>
+
+### Scaling stacked curves
+
+By default every curve of `sparklines()` is scaled against **its own** min and max, so each one fills the whole height. That reads well alone, and badly in a stack : a metric that barely moves looks as dramatic as one going from 0 to 100.
+
+```
+CPU    : ▁▂▁▅▆▄▃▅█▇▅ 32.0 %     <- 9 to 55
+Memory : ▁▂▃▂▄▆█▇▇██ 81.0 %     <- 70 to 81
+Net    : ▁█▁▁█▁▁█▁▁█ 3.0 %      <- 2 to 3
+```
+
+`sharedScale: true` deduces one pair of bounds from **all** the series at once, so the rows become comparable and a quiet metric finally looks quiet :
+
+```
+CPU    : ▂▂▂▄▄▃▃▄▆▅▄ 32.0 %
+Memory : ▇▇▇▇▇██████ 81.0 %
+Net    : ▁▁▁▁▁▁▁▁▁▁▁ 3.0 %
+```
+
+It only fills the bounds you did not set yourself : an explicit `min` / `max`, on the call or on a single row, always wins. Use a fixed scale when successive renders must be comparable, and `sharedScale` when the rows must be comparable with each other.
+
+<br>
+
+### Alignment
+
+Discord renders `TextDisplay` with a **proportional** font. The block characters all share the same width, so the bars always line up, but labels of different widths do not, even after padding. Pass `codeBlock: true` to wrap the render in a fenced block and get real monospace alignment, at the cost of the grey background and of any markdown in the labels.
+
+<br>
+
+### Edge cases
+
+Nothing throws on bad input, something sane is rendered instead :
+
+| Input | Render |
+|---|---|
+| `value > max` | Full bar |
+| `value < 0`, or `max = 0` | Empty bar (no `NaN`, no division by zero) |
+| A constant serie, `[5, 5, 5, 5]` | A straight line of middle blocks, `▄▄▄▄` |
+| An empty serie `[]`, or an empty row list | `—` |
+| A serie containing `NaN` / `Infinity` | Those points are dropped, the rest keeps its scale |
+
+A flat serie has no scale, so there is nothing to normalise against. Rendering it as a straight line in the middle is the only reading that is not a lie : an empty or a full curve would both suggest a value the serie does not carry.
+
+<br>
+
+### Practical usage
+
+```ts
+import {ChartManager, ComponentManager} from "@spatulox/simplediscordbot";
+
+const container = ComponentManager.create({title: "Host metrics"})
+    .addTextDisplayComponents(ChartManager.progressBars([
+        {label: "CPU", value: 32.7},
+        {label: "Memory", value: 81.25},
+        {label: "Disk", value: 128, max: 512, options: {unit: "GB", decimals: 0}},
+    ]))
+    .addTextDisplayComponents(ChartManager.sparklines([
+        {label: "CPU", values: cpuHistory},
+        {label: "Memory", values: memHistory},
+    ], {unit: "%"}));
+
+await channel.send(ComponentManager.toMessage(container));
+```
 
 </details>
 <details>

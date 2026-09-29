@@ -816,15 +816,20 @@ Wraps one or more buttons into an `ActionRowBuilder<ButtonBuilder>`, enforcing t
 ### Conversion to send‑ready options
 
 ```ts
+// One button, one row, or an array mixing buttons and rows
+export type ButtonInput = ButtonBuilder | ActionRowBuilder<ButtonBuilder> | (ButtonBuilder | ActionRowBuilder<ButtonBuilder>)[];
+```
+
+```ts
 ButtonManager.toMessage(
-    button: ButtonBuilder | ButtonBuilder[] | ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<ButtonBuilder>[]
+    button: ButtonInput
 ): MessageCreateOptions
 ```
 Returns a `MessageCreateOptions` object
 
 ```ts
 ButtonManager.toInteraction(
-    button: ButtonBuilder | ButtonBuilder[] | ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<ButtonBuilder>[],
+    button: ButtonInput,
     ephemeral?: boolean
 ): InteractionReplyOptions
 ```
@@ -832,14 +837,14 @@ Return an `InteractionReplyOptions` with an optional `ephemeral` flag.
 
 ```ts
 ButtonManager.toInteractionUpdate(
-    button: ButtonBuilder | ButtonBuilder[] | ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<ButtonBuilder>[]
+    button: ButtonInput
 ): UpdateOptions
 ```
 Returns `UpdateOptions`, for `interaction.update()` (buttons, select menus and modals opened from a message) **and** `interaction.editReply()` (after `reply()` / `deferReply()` / `deferUpdate()`). It fits anywhere an `InteractionUpdateOptions`, an `InteractionEditReplyOptions` or a `MessageEditOptions` is expected.  
 
 ```ts
 ButtonManager.toMessageUpdate(
-    button: ButtonBuilder | ButtonBuilder[] | ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<ButtonBuilder>[]
+    button: ButtonInput
 ): UpdateOptions
 ```
 Returns `UpdateOptions`, for `message.edit()` : edit a message already sent by the bot.  

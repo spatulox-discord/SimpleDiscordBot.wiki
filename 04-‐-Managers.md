@@ -50,7 +50,7 @@ Bot.message.send(channel, "Some text", ComponentManager.success("Done")); // the
 
 So you can think of `SendableComponent` as the common “language” your managers speak, and which the framework’s senders understand.
 
-The type is exported, so you can use it in your own helpers : `import type {SendableComponent} from "@spatulox/simplediscordbot"`.
+The type is exported, so you can use it in your own helpers : `import type {SendableComponent} from "@spatulox/simplediscordbot"`. The same goes for `InteractionUpdateOrEditOptions`, returned by every `toInteractionUpdate()`.
 
 </details>
 
@@ -260,9 +260,9 @@ ComponentManager.toInteractionUpdate(
     container: ContainerBuilder,
     file?: AttachmentBuilder | AttachmentBuilder[] | null,
     footer?: boolean
-): InteractionUpdateOptions
+): InteractionUpdateOrEditOptions
 ```
-Returns `InteractionUpdateOptions`, for `interaction.update()` (buttons, select menus and modals opened from a message) **and** `interaction.editReply()` (after `reply()` / `deferReply()` / `deferUpdate()`).  
+Returns `InteractionUpdateOrEditOptions` (`InteractionUpdateOptions & InteractionEditReplyOptions`), for `interaction.update()` (buttons, select menus and modals opened from a message) **and** `interaction.editReply()` (after `reply()` / `deferReply()` / `deferUpdate()`). It fits anywhere an `InteractionUpdateOptions` or an `InteractionEditReplyOptions` is expected.  
 - Sets the `IsComponentsV2` flag, required to turn a deferred reply (or a legacy message) into a Components V2 message.
 
 ```ts
@@ -521,12 +521,12 @@ Convenience wrappers around `EmbedBuilder#addFields` for:
 ```ts
 EmbedManager.toMessage(embed: EmbedBuilder): MessageCreateOptions
 EmbedManager.toInteraction(embed: EmbedBuilder, ephemeral?: boolean): InteractionReplyOptions
-EmbedManager.toInteractionUpdate(embed: EmbedBuilder): InteractionUpdateOptions
+EmbedManager.toInteractionUpdate(embed: EmbedBuilder): InteractionUpdateOrEditOptions
 EmbedManager.toMessageUpdate(embed: EmbedBuilder): MessageEditOptions
 ```
 - `toMessage()`: returns `MessageCreateOptions` with `embeds: [embed]`, ready to be passed to `channel.send()`.  
 - `toInteraction()`: returns `InteractionReplyOptions` with `embeds: [embed]` and optional ephemeral flag.  
-- `toInteractionUpdate()`: returns `InteractionUpdateOptions` with `embeds: [embed]`, for `interaction.update()` and `interaction.editReply()`.  
+- `toInteractionUpdate()`: returns `InteractionUpdateOrEditOptions` (`InteractionUpdateOptions & InteractionEditReplyOptions`) with `embeds: [embed]`, for `interaction.update()` and `interaction.editReply()`.  
 - `toMessageUpdate()`: returns `MessageEditOptions` with `embeds: [embed]`, for `message.edit()`.  
 
 <details>
@@ -829,9 +829,9 @@ Return an `InteractionReplyOptions` with an optional `ephemeral` flag.
 ```ts
 ButtonManager.toInteractionUpdate(
     button: ButtonBuilder | ButtonBuilder[] | ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<ButtonBuilder>[]
-): InteractionUpdateOptions
+): InteractionUpdateOrEditOptions
 ```
-Returns `InteractionUpdateOptions`, for `interaction.update()` (buttons, select menus and modals opened from a message) **and** `interaction.editReply()` (after `reply()` / `deferReply()` / `deferUpdate()`).  
+Returns `InteractionUpdateOrEditOptions` (`InteractionUpdateOptions & InteractionEditReplyOptions`), for `interaction.update()` (buttons, select menus and modals opened from a message) **and** `interaction.editReply()` (after `reply()` / `deferReply()` / `deferUpdate()`). It fits anywhere an `InteractionUpdateOptions` or an `InteractionEditReplyOptions` is expected.  
 
 ```ts
 ButtonManager.toMessageUpdate(
@@ -1293,9 +1293,9 @@ Return an `InteractionReplyOptions` with optional ephemeral flags.
 ```ts
 SelectMenuManager.toInteractionUpdate(
     menus: SelectMenuList | SelectMenuList[] | ActionRowBuilder<MessageActionRowComponentBuilder> | ActionRowBuilder<MessageActionRowComponentBuilder>[]
-): InteractionUpdateOptions
+): InteractionUpdateOrEditOptions
 ```
-Returns `InteractionUpdateOptions`, for `interaction.update()` (buttons, select menus and modals opened from a message) **and** `interaction.editReply()` (after `reply()` / `deferReply()` / `deferUpdate()`).  
+Returns `InteractionUpdateOrEditOptions` (`InteractionUpdateOptions & InteractionEditReplyOptions`), for `interaction.update()` (buttons, select menus and modals opened from a message) **and** `interaction.editReply()` (after `reply()` / `deferReply()` / `deferUpdate()`). It fits anywhere an `InteractionUpdateOptions` or an `InteractionEditReplyOptions` is expected.  
 
 ```ts
 SelectMenuManager.toMessageUpdate(

@@ -9,7 +9,7 @@
  This class comes from the [@spatulox/utils Time](https://github.com/spatulox-discord/utils/wiki/03-%E2%80%90-Time) package
 
 <details>
-    <summary>Note for version <= 2.2.1</summary>
+    <summary>version 2.2.1 and older</summary>
 
 - This class work the same way, but is not part of the @spatulox/utils package
 
@@ -29,7 +29,7 @@
  This class comes from the [@spatulox/utils Log](https://github.com/spatulox-discord/utils/wiki/04-%E2%80%90-Log) package
 
 <details>
-    <summary>Note for version <= 2.2.1</summary>
+    <summary>version 2.2.1 and older</summary>
 
 - This class work the same way, but is not part of the @spatulox/utils package
 
@@ -54,7 +54,7 @@ This gives you a clean, unified way to log across the entire framework without r
  This class comes from the [@spatulox/utils SimpleMutex](https://github.com/spatulox-discord/utils/wiki/05-%E2%80%90-SimpleMutex) package
 
 <details>
-    <summary>Note for version <= 2.2.1</summary>
+    <summary>version 2.2.1 and older</summary>
 
 - This class work the same way, but is not part of the @spatulox/utils package
 
@@ -97,8 +97,11 @@ try {
 
 ### Main regex patterns
 
-- `USER_REGEX`, `BOT_REGEX`, `CHANNEL_REGEX`, `ROLE_REGEX`  
-  Match ping‑style mentions like `<@123456789012345678>`, `<@&123456789012345678>`, `<#123456789012345678>` and similar structures.  
+- `USER_REGEX`, `CHANNEL_REGEX`, `ROLE_REGEX`  
+  Match ping‑style mentions like `<@123456789012345678>`, `<@!123456789012345678>`, `<@&123456789012345678>`, `<#123456789012345678>` and similar structures.  
+
+- `BOT_REGEX` (deprecated)  
+  Same as `USER_REGEX` : a bot mention can't be told apart from a user mention.  
 
 - `DISCORD_PING_REGEX`  
   Combines user, bot, and role ping patterns into one “any‑ping” matcher.  
@@ -106,20 +109,23 @@ try {
 - `DISCORD_MENTION_REGEX`  
   Combines pings with channel mentions, so you can check if a string contains any Discord‑style mention.  
 
-- `USER_ID`, `CHANNEL_ID`, `GUILD_ID`, `BOT_ID`  
-  Validate numeric snowflake IDs of expected length (18 or 19 digits).  
+- `SNOWFLAKE`, `USER_ID`, `CHANNEL_ID`, `GUILD_ID`, `BOT_ID`  
+  Validate numeric snowflake IDs (17 to 20 digits). They are all the same regex : the length of an ID says nothing about its type.  
 
 - `USERNAME` / `USERNAME_DISCRIM`  
-  Match Discord usernames (and legacy `name#0000`‑style tags).  
+  Match Discord usernames (letters, digits, `_` and `.`, 2 to 32 characters) and legacy `name#0000`‑style tags.  
 
 - `CHANNEL_MENTION`, `USER_MENTION`, `ROLE_MENTION`  
   Validate exact‑format mentions and optionally extract the numeric ID via groups.  
 
 - `INVITE`  
-  Matches Discord invite URLs like `discord.gg/XXXX` or `discordapp.com/invite/XXXX`.  
+  Matches Discord invite URLs like `discord.gg/XXXX`, `discord.com/invite/XXXX` or `discordapp.com/invite/XXXX`, with or without `https://`.  
+
+- `DISCORD_URL`  
+  Matches URLs on a Discord domain (`discord.com`, `discord.gg`, `discordapp.com`, `cdn.discordapp.com`, `discord.media`…).  
 
 - `EMOJI`  
-  Matches custom Discord emojis (`<a:name:id>`) and a broad range of common Unicode emoji characters.  
+  Matches custom Discord emojis (`<:name:id>`, `<a:name:id>`) and any unicode emoji, skin tones, combined emojis and flags included.  
 
 <br>
 
@@ -128,13 +134,12 @@ try {
 ```ts
 DiscordRegex.isDiscordId(id: string): boolean
 ```
-Checks whether a string is a valid Discord ID (user, channel, or guild).  
+Checks whether a string is a valid Discord ID (17 to 20 digits snowflake).  
 
 ```ts
-DiscordRegex.isBotMention(mention: string): boolean
 DiscordRegex.isUserMention(mention: string): boolean
 ```
-Check if a string is a bot‑ or user‑mention, respectively.  
+Check if a string is a user mention. `isBotMention()` is deprecated and does the same thing, as does `isDiscordIdType()` for `isDiscordId()`.  
 
 ```ts
 DiscordRegex.isUsername(username: string): boolean
@@ -149,7 +154,7 @@ Returns `true` if the text contains any Discord mention (user, role, channel, or
 ```ts
 DiscordRegex.isDiscordUrl(url: string): boolean
 ```
-Returns `true` if the string looks like a Discord‑related URL (any `http(s)://` or `discord.gg/...`‑style link).  
+Returns `true` if the string is a URL on a Discord domain, or an invite link.  
 
 ```ts
 DiscordRegex.listAll(): Record<string, RegExp | string>
@@ -167,6 +172,16 @@ In practice, you:
 - Optionally inspect patterns via `listAll()` during development or troubleshooting.  
 
 This keeps your code clean and avoids spreading Discord‑specific regex logic across multiple files.  
+
+<details>
+  <summary>version 3.2.0 and older</summary>
+
+- IDs and mentions only accepted 18 or 19 digits (hardcoded per type, and inconsistent between `CHANNEL_REGEX` and `CHANNEL_MENTION`), and a bot mention was supposed to have 19 digits
+- `INVITE` never matched a real invite (`discord.gg/XXXX`), and `isDiscordUrl()` returned `true` for any URL
+- `USERNAME` didn't accept dots, `EMOJI` only covered some unicode ranges
+- `SNOWFLAKE` and `DISCORD_URL` didn't exist
+
+</details>
 
 </details>
 <details>
@@ -200,7 +215,7 @@ This keeps your code clean and avoids spreading Discord‑specific regex logic a
 In practice, you:
 
 - Use `SimpleColor.red`, `SimpleColor.green`, `SimpleColor.error`, etc., instead of raw integers like `0xFF0000` in your embeds, components, or embed managers.  
-- Pass `SimpleColor.transparent` to `ContainerBuilder.setAccentColor()` or `EmbedBuilder.setColor()` when you want no color accent.  
+- Pass `SimpleColor.transparent` to `EmbedManager.create()` / `ComponentManager.create()` (or their `color` option) when you want no color accent. It is a string, so it can't be given to `EmbedBuilder.setColor()` / `ContainerBuilder.setAccentColor()` directly.  
 - Configure `Bot.config.defaultSimpleColor` to one of these values so the framework has a default accent for auto‑generated messages.  
 
 This enum keeps your color scheme consistent and easy to change in one place, while still feeling close to standard web color names.  
@@ -236,7 +251,14 @@ Returns the Discord bot token from `DISCORD_BOT_TOKEN`.
 ```ts
 BotEnv.dev: boolean
 ```
-Indicates whether the bot is running in development mode, based on the presence of `DISCORD_BOT_DEV` (true if set, false otherwise).  
+Indicates whether the bot is running in development mode, based on `DISCORD_BOT_DEV` : `true` for any value, except `false`, `0`, `no`, `off` or an empty value.  
+
+<details>
+  <summary>version 3.2.0 and older</summary>
+
+- `true` as soon as `DISCORD_BOT_DEV` was defined, even with `false` or `0`
+
+</details>
 
 </details>
 <details>

@@ -34,6 +34,12 @@ Bot.log.info(EmbedManager.success("This is working great !"));
 ```
 without having to manually convert each manager’s result into a raw `MessageCreateOptions` or `InteractionReplyOptions`.
 
+Every sender also accepts an **array** of `SendableComponent`, and handles Components V2 for you : as soon as a `ContainerBuilder` is part of the message, the `IsComponentsV2` flag is set, a text content becomes a `TextDisplay` on top of the message, and mixing it with an `EmbedBuilder` throws (Discord refuses embeds in a Components V2 message).
+```ts
+Bot.message.send(channel, [EmbedManager.success("Done"), SelectMenuManager.users("users_menu")]);
+Bot.message.send(channel, "Some text", ComponentManager.success("Done")); // the text becomes a TextDisplay
+```
+
 `SendableComponent` is not meant to be used directly by the user most of the time. Instead, it’s a shared internal structure that:
 
     Unifies the “something you can send” shape across the framework.
@@ -43,6 +49,8 @@ without having to manually convert each manager’s result into a raw `MessageCr
     Ensures that all message‑ and interaction‑sending methods (Bot.message.send, sendDM, Bot.interaction.send, reply, followUp, Bot.log.info, warn, error, debug,  etc...) share the same type contract.
 
 So you can think of `SendableComponent` as the common “language” your managers speak, and which the framework’s senders understand.
+
+The type is exported, so you can use it in your own helpers : `import type {SendableComponent} from "@spatulox/simplediscordbot"`.
 
 </details>
 
@@ -66,7 +74,7 @@ They handle things like embeds, components, charts and webhooks, and are designe
 
 - Output type: `ContainerBuilder` (a native discordjs Components‑V2 container of text, sections, separators, media, files, and buttons).  
 - Always uses the `MessageFlags.IsComponentsV2` flag when sending.
-- Can use `toMessage()` / `toInteraction()` for basic discordjs sending method
+- Can use `toMessage()` / `toInteraction()` / `toInteractionEdit()` / `toInteractionUpdate()` for basic discordjs sending method
 
 <br>
 
@@ -84,7 +92,16 @@ export interface ComponentManagerCreate {
 ComponentManager.create(option?: ComponentManagerCreate): ContainerBuilder
 ```
 Creates a base `ContainerBuilder` with optional title, description, color, thumbnail and separator.  
-- `color`: uses `Bot.config.defaultSimpleColor` if not set.
+- `color`: uses `Bot.config.defaultSimpleColor` if not set, `SimpleColor.transparent` for no accent color.
+- `description` and `separator` are added even without a `title` or a `thumbnailUrl`.
+
+<details>
+  <summary>version 3.2.0 and older</summary>
+
+- `description` and `separator` were ignored when neither `title` nor `thumbnailUrl` was set
+- `defaultSimpleColor: SimpleColor.black` (`0`) was replaced by the default color
+
+</details>
 
 ```ts
 ComponentManager.simple(description: string, color?: SimpleColor | null): ContainerBuilder
@@ -141,10 +158,7 @@ ComponentManager.fields(container: ContainerBuilder, fields: ComponentManagerFie
 ```
 Adds multiple fields, disabling the last separator automatically if not explicitly set.
 
-```ts
-ComponentManager.separator(spacing: SeparatorSpacingSize = Small): SeparatorBuilder
-```
-Reusable helper to create a separator with divider and spacing.  
+Separators are added through the `separator` option of `create()` / `field()` / `fields()` / `chart()` (`SeparatorSpacingSize.Small` by default for fields, `false` to disable it).
 
 <br>
 
@@ -205,8 +219,8 @@ const {files} = ComponentManager.file(container, filesData) // Since discord wor
 await channel.send(ComponentManager.toMessage(container, files)) // Buffed files goes here, you need to use toMessage()/toInteraction() in order to put file in the message/interaction.
 // Equivalent as :
 await channel.send({
-    component: [container]
-    file: Array.isArray(file) ? file : [file],
+    components: [container],
+    files: files,
     flags: [MessageFlags.IsComponentsV2]
 })
 ```
@@ -235,10 +249,11 @@ Converts a `ContainerBuilder` into a `MessageCreateOptions` that can be passed t
 ComponentManager.toInteraction(
     container: ContainerBuilder,
     file?: AttachmentBuilder | AttachmentBuilder[] | null,
-    footer?: boolean
+    footer?: boolean,
+    ephemeral?: boolean
 ): InteractionReplyOptions
 ```
-Converts a `ContainerBuilder` into a `InteractionReplyOptions` that can be passed to `interaction.reply()`.  
+Converts a `ContainerBuilder` into a `InteractionReplyOptions` that can be passed to `interaction.reply()`, with an optional `ephemeral` flag.  
 
 ```ts
 ComponentManager.toInteractionEdit(
@@ -248,6 +263,26 @@ ComponentManager.toInteractionEdit(
 ): InteractionEditReplyOptions
 ```
 Converts a `ContainerBuilder` into a `InteractionEditReplyOptions` that can be passed to `interaction.editReply()`.  
+- Sets the `IsComponentsV2` flag, required to turn a deferred reply into a Components V2 message.
+
+```ts
+ComponentManager.toInteractionUpdate(
+    container: ContainerBuilder,
+    file?: AttachmentBuilder | AttachmentBuilder[] | null,
+    footer?: boolean
+): InteractionUpdateOptions
+```
+Same as `toInteractionEdit()`, typed for `interaction.update()` (buttons, select menus and modals opened from a message).
+
+The footer is added to a **copy** of the container : the container you pass is never modified, so you can convert the same container several times.
+
+<details>
+  <summary>version 3.2.0 and older</summary>
+
+- `toMessage()` / `toInteraction()` / `toInteractionEdit()` added the footer to the container itself : converting the same container twice stacked two footers
+- `toInteractionEdit()` didn't set the `IsComponentsV2` flag, `toInteraction()` had no `ephemeral` parameter and `toInteractionUpdate()` didn't exist
+
+</details>
 
 <br>
 
@@ -258,8 +293,8 @@ In practice, you typically:
 or
 
     1. Build a container with `ComponentManager.create()` / `simple()` / `fields()` / `mediaGallery()` / `selectMenu()` / `chart()` / `file()`.  
-    2. Convert it to `MessageCreateOptions` or interaction options using `toMessage()` / `toInteraction()` / `toInteractionEdit()`.  
-    3. Pass the result into `channel.send()`, `user.send()`, `member.send()` or `interaction.reply()`/`interaction.edit()`
+    2. Convert it to `MessageCreateOptions` or interaction options using `toMessage()` / `toInteraction()` / `toInteractionEdit()` / `toInteractionUpdate()`.  
+    3. Pass the result into `channel.send()`, `user.send()`, `member.send()` or `interaction.reply()` / `interaction.editReply()` / `interaction.update()`
 
 </details>
 <details>
@@ -428,8 +463,8 @@ await channel.send(ComponentManager.toMessage(container));
 ### Core behavior
 
 - Always sets a timestamp via `.setTimestamp(new Date())`
-- Uses the bot’s configured `Bot.config.defaultSimpleColor` when no color is provided.  
-- Automatically sets a footer with the bot’s name and icon (when available).  
+- Uses the bot’s configured `Bot.config.defaultSimpleColor` when no color is provided, `SimpleColor.transparent` for no color.  
+- Automatically sets a footer with the bot’s name and icon when `Bot.config.botName` is set.  
 
 <br>
 
@@ -479,10 +514,12 @@ Convenience wrappers around `EmbedBuilder#addFields` for:
 EmbedManager.toMessage(embed: EmbedBuilder): MessageCreateOptions
 EmbedManager.toInteraction(embed: EmbedBuilder, ephemeral?: boolean): InteractionReplyOptions
 EmbedManager.toInteractionEdit(embed: EmbedBuilder): InteractionEditReplyOptions
+EmbedManager.toInteractionUpdate(embed: EmbedBuilder): InteractionUpdateOptions
 ```
 - `toMessage()`: returns `MessageCreateOptions` with `embeds: [embed]`, ready to be passed to `channel.send()`.  
 - `toInteraction()`: returns `InteractionReplyOptions` with `embeds: [embed]` and optional ephemeral flag.  
 - `toInteractionEdit()`: same but for `interaction.editReply()`, without `flags`.  
+- `toInteractionUpdate()`: same as `toInteractionEdit()`, typed for `interaction.update()` (buttons, select menus and modals opened from a message).  
 
 <br>
 
@@ -496,8 +533,8 @@ or
 
     1. Build an embed with `EmbedManager.success()` / `.error()` / `.simple()`.  
     2. Fill it with `EmbedManager.field()` / `.fields()`.
-    3. Convert it to the right options shape using `toMessage()` / `toInteraction()` / `toInteractionEdit()`.  
-    4. Pass the result into `channel.send()`, `user.send()`, `member.send()` or `interaction.reply()`/`interaction.edit()`
+    3. Convert it to the right options shape using `toMessage()` / `toInteraction()` / `toInteractionEdit()` / `toInteractionUpdate()`.  
+    4. Pass the result into `channel.send()`, `user.send()`, `member.send()` or `interaction.reply()` / `interaction.editReply()` / `interaction.update()`
 
 </details>
 <details>
@@ -505,7 +542,7 @@ or
 
 ## Reaction Manager
 
-`ReactionManager` is a helper class for manipulating message reactions on a Discord server. It lets you programmatically add, remove, inspect, and clear reactions on any message in a text channel, using clean `channel‑id` / `message‑id` identifiers instead of raw Discord.js calls.
+`ReactionManager` is a helper class for manipulating message reactions. It lets you programmatically add, remove, inspect, and clear reactions on any message of a text based channel (guild channels, threads and DMs), using clean `channel‑id` / `message‑id` identifiers instead of raw Discord.js calls.
 
 <br>
 
@@ -539,6 +576,7 @@ ReactionManager.remove(
 ```
 Removes a reaction emoji from a specific user on a message.  
 - Fetches the channel and message, then resolves the `MessageReaction` for that emoji.  
+- `emoji` can be a unicode emoji (`"👍"`) or a custom emoji string (`"<:name:id>"`).  
 - If the reaction or user is not found, it throws an error.  
 
 ```ts
@@ -562,21 +600,36 @@ ReactionManager.clear(channelId: string, messageId: string): Promise<void>
 ```
 Removes **all** reactions from a message.
 
+<details>
+  <summary>version 3.2.0 and older</summary>
+
+- Only guild channels were supported (no DMs)
+- `remove()` couldn't find a custom emoji given as `"<:name:id>"`
+
+</details>
+
 </details>
 <details>
   <summary>WebhookManager</summary>
 
 ## Webhook Manager
 
-`WebhookManager` is a helper class that wraps a Discord webhook tied to a specific channel (or thread), letting you send messages on behalf of that webhook using the same style as `Bot.message.send()`.
+`WebhookManager` is a helper class that wraps a named Discord webhook, letting you send messages on behalf of that webhook in any channel (or thread) using the same style as `Bot.message.send()`.
 
 <br>
 
 ### Core behavior
 
-- Manages a **single named webhook** per instance, with optional avatar (local file or URL).
+- Manages **one named webhook per channel** for each instance, with optional avatar (local file or URL). The webhooks are cached per channel, so one instance can send in several channels.
 - Lazily creates the webhook if it does not exist in the target channel.  
-- Can send webhook in `ThreadChannel`.  
+- Can send webhook in `ThreadChannel` : the webhook is then created in the parent channel.  
+
+<details>
+  <summary>version 3.2.0 and older</summary>
+
+- An instance only kept **one** webhook : the one of the first channel used. Sending to another channel afterwards sent the message in the first channel
+
+</details>
 
 <br>
 
@@ -605,7 +658,7 @@ Resolves a channel by ID and ensures it is text‑based.
 ```ts
 async send(
     channelId: Snowflake,
-    content: string | SendableComponent | WebhookMessageCreateOptions
+    content: string | SendableComponent | SendableComponent[] | WebhookMessageCreateOptions
 ): Promise<Message | null>
 ```
 
@@ -633,7 +686,7 @@ async error(channelId: Snowflake, message: string): Promise<Message | null>
 async delete(channelId: Snowflake, reason?: string): Promise<void>
 ```
 
-- Deletes the managed webhook from Discord.  
+- Deletes the webhook managed by this instance in that channel (the parent channel for a thread).  
 - Logs info / warnings if the webhook is already gone or deletion fails.  
 
 <br>
@@ -651,7 +704,7 @@ const web = new WebhookManager(client, "WebhookName", "./avatar.png")
 // or
 const web = new WebhookManager(client, "WebhookName", "https://linux.com/logo.png")
 
-web.send(targetChannel, "Things are working great !))
+web.send(targetChannel, "Things are working great !")
 web.send(targetChannel, EmbedManager.success("Things are working great !"))
 web.send(targetChannel, ComponentManager.success("Things are working great !"))
 
@@ -698,7 +751,7 @@ ButtonManager.create(options: ButtonOptions & { style: ButtonStyle }): ButtonBui
 Creates a `ButtonBuilder` with:
 
 - `customId`  
-- `label` (defaults to `"Button"` if not provided)  
+- `label` (defaults to `"Button"` only when there is neither a `label` nor an `emoji` : an emoji only button has no label)  
 - `style`  
 - `disabled` (defaults to `false`)  
 - Optional `emoji` if set.  
@@ -736,7 +789,7 @@ These are handy for quick yes/no or confirm‑cancel flows.
 ```ts
 ButtonManager.row(but: ButtonBuilder | ButtonBuilder[]): ActionRowBuilder<ButtonBuilder>
 ```
-Wraps one or more buttons into an `ActionRowBuilder<ButtonBuilder)`, enforcing the Discord limit of up to **5 buttons per row**.
+Wraps one or more buttons into an `ActionRowBuilder<ButtonBuilder>`, enforcing the Discord limit of up to **5 buttons per row**.
 - If given an array, slices it to at most 5 buttons.  
 
 <br>
@@ -765,6 +818,28 @@ ButtonManager.toInteractionEdit(
 ```
 Returns an `InteractionEditReplyOptions`.  
 
+```ts
+ButtonManager.toInteractionUpdate(
+    button: ButtonBuilder | ButtonBuilder[] | ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<ButtonBuilder>[]
+): InteractionUpdateOptions
+```
+Same as `toInteractionEdit()`, typed for `interaction.update()` (buttons, select menus and modals opened from a message).  
+
+With an array, consecutive buttons are grouped by **5 per row** (like `row()`), and `ActionRowBuilder`s are kept as they are :
+```ts
+ButtonManager.toMessage([b1, b2, b3])                    // 1 row  : [b1, b2, b3]
+ButtonManager.toMessage([b1, b2, b3, b4, b5, b6, b7])    // 2 rows : [b1 … b5] [b6, b7]
+ButtonManager.toMessage([ButtonManager.row([b1, b2]), b3]) // 2 rows : [b1, b2] [b3]
+```
+
+<details>
+  <summary>version 3.2.0 and older</summary>
+
+- An array of buttons put **each button on its own row** (so more than 5 buttons failed)
+- An emoji only button got the `"Button"` label
+
+</details>
+
 <br>
 
 ### Practical usage
@@ -773,7 +848,7 @@ In practice, you typically:
 
 1. Create individual buttons with `primary()`, `success()`, `confirm()`, etc.  
 2. Put them into rows with `row(buttons)`.  
-3. Convert the result into `MessageCreateOptions` / interaction options via `toMessage()` / `toInteraction()`
+3. Convert the result into `MessageCreateOptions` / interaction options via `toMessage()` / `toInteraction()` / `toInteractionEdit()` / `toInteractionUpdate()`
 4. Pass it to `Bot.message.send()` or `Bot.interaction.send()` or to `channel.send()` / `user.send()`
 
 </details>
@@ -815,8 +890,8 @@ ModalManager.simple(
 ): ModalBuilder
 ```
 Creates a modal with **one** input field.  
-- `field` is a `ModalField` (`label`, optional `value`, `required`, and `type`).  
-- The field’s `customId` is auto‑generated as `${customId}_input`.  
+- `field` is a `ModalField` (`label`, optional `customId`, `value`, `required`, and `type`).  
+- The field’s `customId` is `field.customId`, or auto‑generated as `${customId}_input`.  
 
 ```ts
 ModalManager.titleDescription(
@@ -828,14 +903,16 @@ ModalManager.titleDescription(
 ```
 Preset for a two‑field form:
 
-- Title → `SHORT` text input.  
-- Description → `LONG` (paragraph) text input.  
+- Title → `SHORT` text input, `customId` : `${customId}_title`.  
+- Description → `LONG` (paragraph) text input, `customId` : `${customId}_desc`.  
+- The `value` of each field prefills the input.  
 
 ```ts
 ModalManager.date(
     customId: string,
     modalTitle?: string,
-    inputLabel?: string
+    inputLabel?: string,
+    suffix?: boolean
 ): ModalBuilder
 ```
 Quick modal for a single `DATE`‑type field.  
@@ -845,19 +922,34 @@ Quick modal for a single `DATE`‑type field.
 ModalManager.number(
     customId: string,
     modalTitle?: string,
-    inputLabel?: string
+    inputLabel?: string,
+    suffix?: boolean
 ): ModalBuilder
 ```
-Modal with a numeric (`SHORT`) input field?
+Modal with a numeric (`SHORT`) input field.
 
 ```ts
 ModalManager.phone(
     customId: string,
     modalTitle?: string,
-    inputLabel?: string
+    inputLabel?: string,
+    suffix?: boolean
 ): ModalBuilder
 ```
 Modal with a `PHONE`‑type input, also `SHORT`‑style with a slightly longer max length.  
+
+These three presets **suffix the customId of the modal** by default. Pass `suffix: false` to keep the given `customId` :
+
+| Preset | `suffix: true` (default) | `suffix: false` |
+|---|---|---|
+| `date("mod")` | modal `mod_date`, input `mod_date_input` | modal `mod`, input `mod_input` |
+| `number("mod")` | modal `mod_number`, input `mod_number_input` | modal `mod`, input `mod_input` |
+| `phone("mod")` | modal `mod_phone_number`, input `mod_phone_number_input` | modal `mod`, input `mod_input` |
+
+```ts
+ModalManager.date("birthday")                           // interaction.customId === "birthday_date"
+ModalManager.date("birthday", undefined, undefined, false) // interaction.customId === "birthday"
+```
 
 <br>
 
@@ -866,8 +958,9 @@ Modal with a `PHONE`‑type input, also `SHORT`‑style with a slightly longer m
 ```ts
 interface BaseModalField {
     label: string;
+    customId?: string;  // default `${modalCustomId}_${label}` (add()) or `${modalCustomId}_input` (simple())
     value?: string
-    required?: boolean;
+    required?: boolean; // default false
 }
 
 interface TextModalField extends BaseModalField {
@@ -884,7 +977,8 @@ export type ModalField = TextModalField | DateModalField;
 ModalManager.add(modal: ModalBuilder, field: ModalField | ModalField[]): ModalBuilder
 ```
 Fluent method to add one or more fields to an existing `ModalBuilder`.  
-- For each `ModalField`, generates an internal `InternalModalField` with an auto‑generated `customId` (based on the modal’s `custom_id` and the field label).  
+- Each field uses its `customId`, or an auto‑generated one : `${modalCustomId}_${label}`.  
+- Prefer an explicit `customId` when the label contains spaces or accents, or when two fields share the same label.  
 - Adds a `LabelBuilder` per field to the modal.  
 
 This lets you build a modal incrementally:
@@ -892,9 +986,9 @@ This lets you build a modal incrementally:
 ```ts
 const modal = ModalManager.create("Survey", "survey_modal");
 ModalManager.add(modal, [
-    { label: "Name",     type: ModalFieldType.SHORT, required: true },
-    { label: "Email",    type: ModalFieldType.SHORT },
-    { label: "Message",  type: ModalFieldType.LONG }
+    { label: "Name",     type: ModalFieldType.SHORT, required: true },  // customId : "survey_modal_Name"
+    { label: "Email",    type: ModalFieldType.SHORT, customId: "email" },
+    { label: "Your message", type: ModalFieldType.LONG, customId: "message" }
 ]);
 ```
 
@@ -917,7 +1011,16 @@ Parses several common date formats:
 - `DD/MM/YYYY`  
 - `YYYY/MM/DD`  
 
-Returns a valid `Date` object or `null` if the string doesn’t match or results in an invalid date.
+Returns a valid `Date` object or `null` if the string doesn’t match or is an impossible date (`31/02/2024` returns `null` instead of rolling over to March).
+
+<details>
+  <summary>version 3.2.0 and older</summary>
+
+- `titleDescription()` ignored the `value` of its fields
+- `ModalField` had no `customId`, and `date()` / `number()` / `phone()` had no `suffix` parameter (always suffixed)
+- `parseDate()` accepted impossible dates like `31/02/2024`, which became `02/03/2024`
+
+</details>
 
 <br>
 
@@ -936,7 +1039,7 @@ In practice, you typically:
 
 ## Pagination Manager
 
-`PaginationManager` is a helper class that creates simple button‑based pagination for arrays of pages (`embeds` + optional `content`). It sets up a message‑collector for buttons and lets the user navigate between pages with “first / previous / stop / next / last” controls.
+`PaginationManager` is a helper class that creates simple button‑based pagination for arrays of pages (`embed` + optional `content`). It replies to the interaction itself, then lets the user navigate between pages with “first / previous / next / last” buttons, the middle button showing the current page (`1/3`).
 
 <br>
 
@@ -945,85 +1048,74 @@ In practice, you typically:
 - A page is defined as:
 
 ```ts
-interface Page {
+export interface PaginationPage {
     embed: EmbedBuilder;
     content?: string;
 }
+
+export interface PaginationOptions {
+    time?: number;       // total lifetime in ms, default 60000
+    idle?: number;       // stops after this many ms without any click, default 15000
+    ephemeral?: boolean; // only used when the interaction isn't acknowledged yet, default false
+}
 ```
 
-- Uses `ButtonManager` to generate a standardized row of navigation buttons.  
-- Creates a `MessageComponentCollector` on the channel to listen only to the invoking user’s interactions.
+- Uses `ButtonManager` to generate the row of navigation buttons.  
+- The collector is bound to the **pagination message only**, and only listens to its own buttons : other buttons of the channel are never touched.  
+- Only the user who triggered the interaction can navigate. Other users get an ephemeral “Only the user who opened this pagination can use it” message.
 
 <br>
 
-### Creation method
+### Main method
 
 ```ts
-PaginationManager.create(
-    pages: Page[],
-    interaction: any,
-    options: { time?: number; idle?: number } = {}
-)
+PaginationManager.send(
+    interaction: RepliableInteraction,
+    pages: PaginationPage[],
+    options?: PaginationOptions
+): Promise<InteractionCollector<ButtonInteraction> | null>
 ```
 
-- `pages`: array of `Page` objects (at least one required).  
-- `interaction`: the interaction (command / button / select, etc.) whose user will control the paginator.  
-- `options.time`: maximum total lifetime of the collector in milliseconds (default `60000` ≈ 1 minute).  
-- `options.idle`: idle timeout (no interactions) after which the collector stops (default `15000`).
-
-If `pages` is empty or not provided, it logs an error and returns `null`.
+- Replies to the interaction with the first page, or edits the reply if the interaction was already deferred / replied.  
+- Returns the collector (you can listen to it or stop it manually), or `null` and logs an error if `pages` is empty.  
 
 <br>
 
 ### Button & interaction flow
 
-- Creates a row of five buttons via `ButtonManager.secondary()`, with emojis:
+- Creates a row of five `ButtonManager.secondary()` buttons :
 
-  - `⏪` `pag_first`  
-  - `⬅️` `pag_prev`  
-  - `⏹️` `pag_stop`  
-  - `➡️` `pag_next`  
-  - `⏩` `pag_last`  
+  - `⏪` first page  
+  - `⬅️` previous page  
+  - `1/3` current page / page count : display only, always disabled  
+  - `➡️` next page  
+  - `⏩` last page  
 
-- The custom‑IDs are scoped to the interaction ID (e.g. `pag_first_${interaction.id}`) so multiple paginators on the same channel won’t clash.
-
-- On `collect`:
-
-  - `pag_first` / `pag_prev` / `pag_next` / `pag_last` update the `currentPage` index.  
-  - `pag_stop` stops the collector and disables all buttons on the message.  
-  - The reply is updated with the current page’s `embed` and `content`, and the row is rebuilt with `disabled` state for `pag_first` / `pag_prev` on the first page and `pag_next` / `pag_last` on the last page.  
-
-If the page index becomes invalid, the collector is stopped and the message is replaced with an error‑style reply without components.
-
-<br>
-
-### Returned value
-
-`create()` returns an object with two fields:
-
-```ts
-{
-    collector: MessageComponentCollector<ButtonInteraction>,
-    replyContent: {
-        embeds: [EmbedBuilder],
-        components: [ActionRowBuilder<ButtonBuilder>]
-    }
-}
-```
-
-- `collector`: you can stop or listen to it manually if needed.  
-- `replyContent`: the initial payload you should pass into `interaction.reply()` / `editReply()` or `channel.send()` to start the pagination.  
+- The custom‑IDs are scoped to the interaction ID (`pag_${interaction.id}_first`, …) so multiple paginators on the same channel won’t clash.
+- First / previous are disabled on the first page, next / last on the last one.
+- When the collector ends (`time` or `idle` reached), every button is disabled.
 
 <br>
 
 ### Practical usage
 
-In practice, you:
+```ts
+const pages: PaginationPage[] = members.map((chunk, i) => ({
+    embed: EmbedManager.simple(chunk.join("\n")).setTitle(`Members (${i + 1}/${members.length})`)
+}));
 
-1. Build an array of `EmbedBuilder`s as `Page` instances.  
-2. Call `PaginationManager.create(pages, interaction, { time })` and store the result.  
-3. Send the `replyContent` as your first reply.  
-4. Let the built‑in collector handle page‑navigation interactions.  
+await PaginationManager.send(interaction, pages, {time: Time.minute.MIN_05.toMilliseconds()});
+```
+
+<details>
+  <summary>version 3.2.0 and older</summary>
+
+- `PaginationManager` was not exported by the package
+- The API was `PaginationManager.create(pages, interaction, options)`, returning `{collector, replyContent}` : you had to send `replyContent` yourself
+- The collector listened to **every** button of the channel clicked by the user (hijacking buttons of other messages), and the middle button was a `⏹️` stop button
+- The buttons were not disabled at the end, and emoji only buttons got a `"Button"` label
+
+</details>
 
 </details>
 
@@ -1059,7 +1151,7 @@ type SelectMenuList = StringSelectMenuBuilder
     | ChannelSelectMenuBuilder;
 ```
 
-- The manager also provides `toMessage()` / `toInteraction()` / `toInteractionEdit()` helpers to convert menus into `MessageCreateOptions` or interaction‑reply options (with or without ephemeral flag).
+- The manager also provides `toMessage()` / `toInteraction()` / `toInteractionEdit()` / `toInteractionUpdate()` helpers to convert menus into `MessageCreateOptions` or interaction‑reply options (with or without ephemeral flag).
 
 <br>
 
@@ -1082,6 +1174,20 @@ SelectMenuManager.simple(
 ): StringSelectMenuBuilder
 ```
 Creates a `StringSelectMenu` from a list of `SelectMenuCreateOption`, mapping each to a `StringSelectMenuOptionBuilder` internally.
+
+```ts
+SelectMenuManager.option(option: SelectMenuCreateOption): StringSelectMenuOptionBuilder
+SelectMenuManager.option(options: SelectMenuCreateOption[]): StringSelectMenuOptionBuilder[]
+```
+Builds one `StringSelectMenuOptionBuilder`, or several at once, from `SelectMenuCreateOption`s. Handy to add options to a menu built by `create()` :
+
+```ts
+const menu = SelectMenuManager.create("color_menu", "Pick a color")
+menu.addOptions(SelectMenuManager.option([
+    {label: "Red", value: "red", emoji: "🟥"},
+    {label: "Blue", value: "blue", emoji: "🟦"},
+]))
+```
 
 <br>
 
@@ -1175,6 +1281,13 @@ SelectMenuManager.toInteractionEdit(
 ```
 Returns an `InteractionEditReplyOptions`.  
 
+```ts
+SelectMenuManager.toInteractionUpdate(
+    menus: SelectMenuList | SelectMenuList[] | ActionRowBuilder<MessageActionRowComponentBuilder> | ActionRowBuilder<MessageActionRowComponentBuilder>[]
+): InteractionUpdateOptions
+```
+Same as `toInteractionEdit()`, typed for `interaction.update()` (buttons, select menus and modals opened from a message).  
+
 <br>
 
 ### Practical usage
@@ -1189,7 +1302,7 @@ or
 
 1. Create one or more menus (e.g. `simple()`, `paginated()`, `users()`, `channels()`) with `SelectMenuManager`.  
 2. Optionnaly wrap them into rows with `row()` / `rows()` to be under the message.
-3. Convert to `MessageCreateOptions` / interaction options via `toMessage()` / `toInteraction()` and pass them into `channel.send()` or `user.send()`.  
+3. Convert to `MessageCreateOptions` / interaction options via `toMessage()` / `toInteraction()` / `toInteractionEdit()` / `toInteractionUpdate()` and pass them into `channel.send()`, `user.send()` or the interaction.  
 
 </details>
 
@@ -1249,12 +1362,20 @@ You should user GuildManager.channel.[type].find()<br>
 Searches for a channel (any type) inside a specific guild, using `GuildManager.channel.findInGuild()`.
 
 ```ts
-GuildManager.searchMember(memberId: string, guildId: string): Promise<GuildMember | null>
-GuildManager.isMemberInGuild(memberId: string, guildId: string): Promise<boolean>
+GuildManager.searchMember(guildId: string, memberId: string): Promise<GuildMember | null>
+GuildManager.isMemberInGuild(guildId: string, memberId: string): Promise<boolean>
 ```
 - `searchMember` → fetches a `GuildMember` from a guild, with logging and error handling.  
 - `isMemberInGuild` → checks whether a user is still a member of the guild, using `GuildManager.user.isInGuild()`.  
 - Both are thin helpers built on top of the user‑manager layer.  
+- Like every member method of the framework, they take `(guildId, memberId)`.
+
+<details>
+  <summary>version 3.2.0 and older</summary>
+
+- Both took `(memberId, guildId)`, and passed wrong arguments to the user manager : `searchMember()` looked for the guild id as a member, `isMemberInGuild()` swapped the ids
+
+</details>
 
 <br>
 
@@ -1317,7 +1438,8 @@ In practice, you:
 
 ### Core behavior
 
-- Works only on the **cached roles** of the provided `GuildMember` (no automatic role fetching).  
+- Works only on **cached roles** (no automatic role fetching) : the guild roles for `add()` / `toggle()`, the member roles for `remove()` / `hasRole()`.  
+- A role can be given by ID or by name (case‑insensitive) : the ID is tried first, then the name.  
 - Logs detailed info/errors for each operation, making it easy to debug role‑based logic.  
 
 <br>
@@ -1347,7 +1469,15 @@ GuildManager.role.toggle(member: GuildMember, roleIdOrName: Snowflake | string):
 Toggles a role on a member:  
 - If the member already has the role → `remove` and return `'removed'`.  
 - If the member does not have it → `add` and return `'added'`.  
-- Throws an error if the role cannot be found at all.  
+- Throws an error if the role cannot be found in the guild.  
+
+<details>
+  <summary>version 3.2.0 and older</summary>
+
+- `toggle()` searched the role in the member roles only, so it could never add a role the member didn't have (it threw "Role not found")
+- `remove()` / `hasRole()` considered any 18 characters string as an ID : a role whose name was 18 characters long couldn't be found by name
+
+</details>
 
 <br>
 
@@ -1432,8 +1562,9 @@ GuildManager.user.rename(member: GuildMember, nickname: string, maxAttempts?: nu
 Renames a member’s server nickname with retry logic.  
 
 - Truncates the nickname to `32 char` if needed.  
-- Tries up to `maxAttempts` (3 by default) times, sleeping 1.5s between attempts.  
-- Returns `true` on success, `false` otherwise and logs an error‑style embed if all attempts fail.  
+- Tries up to `maxAttempts` (3 by default) times, waiting 1s between failed attempts, and 1.5s after a success.  
+- Stops right away on a missing permission error, since retrying can't change anything.  
+- Returns `true` on success, `false` otherwise and sends an error embed through `Bot.log.error()`.  
 
 <br>
 
@@ -1458,7 +1589,7 @@ Ban and unban a user
 
 ```ts
 GuildManager.user.deconnectFromVoice(guildId: string, memberId: string): Promise<void>
-GuildManager.user.isInVoice(memberId: string, guildId: string): Promise<boolean>
+GuildManager.user.isInVoice(guildId: string, memberId: string): Promise<boolean>
 ```
 - `deconnectFromVoice` moves a member out of their voice channel.  
 - `isInVoice` returns `true` if the member is currently in a voice channel.  
@@ -1479,7 +1610,20 @@ Server‑mute / server‑deafen, with logging.
 GuildManager.user.timeout(guildId: string, memberId: string, duration: number, reason?: string): Promise<void>
 GuildManager.user.untimeout(guildId: string, memberId: string, reason?: string): Promise<void>
 ```
-Applies or removes a timeout (downtime / mute) on a member for a given duration (milliseconds).  
+Applies or removes a timeout (downtime / mute) on a member for a given duration (milliseconds, 28 days max).  
+
+```ts
+await GuildManager.user.timeout(guildId, memberId, Time.minute.MIN_10.toMilliseconds(), "Spam")
+```
+
+<details>
+  <summary>version 3.2.0 and older</summary>
+
+- `timeout()` passed a timestamp instead of a duration to discord.js, so Discord refused every timeout
+- `isInVoice()` took `(memberId, guildId)`
+- `rename()` retried on permission errors and reported the failure as an INFO log
+
+</details>
 
 <br>
 
@@ -1522,11 +1666,11 @@ In practice, you:
 - `findByName(guildId: string, name: string): GuildBasedChannel[]`  
   Lists all channels whose name contains the given string (case‑insensitive).
 
-- `create(guildId: string, name: string, option?: Omit<GuildChannelCreateOptions, 'type'>): Promise<GuildBasedChannel>`  
-  Create a channel inside the targeted guild
+- `create(guildId: string, name: string, option?: Omit<GuildChannelCreateOptions, 'type'>): Promise<...>`  
+  Create a channel inside the targeted guild (on the specialized managers : `text`, `voice`, `forum`, `news`, `stage`)
 
 - `delete(channelId: string): Promise<boolean>`  
-  Deletes a guild channel.
+  Deletes a guild channel. Returns `false` on failure.
 
 This class is not meant to be used directly in most cases; instead, it serves as the base for more specialized channel‑type managers.
 You should instead use :
@@ -1543,13 +1687,32 @@ GuildManager.channel.thread // Check if it's a thread channel before sending bac
 GuildManager.channel.voice  // Check if it's a voice  channel before sending back an answer
 ```
 
+`find()` / `findInGuild()` / `findAll()` of a specialized manager only return that exact type : `text.find()` returns a `TextChannel` (not a thread, an announcement or a voice channel), `voice.find()` returns a `VoiceChannel` (not a stage channel). Use `any` to get any guild channel.
+
+`GuildManager.channel.thread` also provides :
+```ts
+GuildManager.channel.thread.createFromChannel(parentId: string, options: StartThreadOptions): Promise<ThreadChannel>
+GuildManager.channel.thread.createFromMessage(message: Message, options: StartThreadOptions): Promise<ThreadChannel>
+```
+- `createFromChannel()` starts a thread in a text or announcement channel.  
+- `createFromMessage()` starts a thread from a guild message.  
+
+<details>
+  <summary>version 3.2.0 and older</summary>
+
+- `text.find()` returned any text based channel (threads, announcement, voice text chat) cast as a `TextChannel`, `voice.find()` returned stage channels cast as a `VoiceChannel`
+- `delete()` threw on failure instead of returning `false`
+- `thread.createFromMessage()` always failed, `thread.createFromChannel()` crashed on voice channels and refused announcement channels
+
+</details>
+
 </details>
 <details>
   <summary>GuildManager.invite</summary>
 
 ## Invite Manager
 
-`GuildManager.invite` is a helper class for managing Discord invitations (invite links) for guild channels. It centralizes `creating`, `listing`, and `deleting` invites in a clean, type‑safe way with structured options and clear logging.
+`GuildManager.invite` is a helper class for managing Discord invitations (invite links) for guild channels. It centralizes `creating`, `finding`, `listing`, `deleting` and `cleaning up` invites in a clean, type‑safe way with structured options and clear logging.
 
 <br>
 
@@ -1584,14 +1747,26 @@ Returns the created `Invite` object with `code`, `guild`, and metadata.
 
 <br>
 
+### Finding invites
+
+```ts
+InviteManager.find(codeOrUrl: string): Promise<Invite | null>
+```
+Finds an invite by its code (`abc123`) or its url (`discord.gg/abc123`, `https://discord.com/invite/abc123`).  
+- Returns `null` and logs an error if the invite doesn't exist.  
+
+<br>
+
 ### Deleting invites
 
 ```ts
 InviteManager.delete(invite: Invite): Promise<boolean>
+InviteManager.delete(codeOrUrl: string): Promise<boolean>
 ```
-Deletes an existing invite.  
-- Uses `invite.delete()` and returns `true` on success, `false` on failure.  
+Deletes an existing invite, from the `Invite` itself or its code / url.  
+- Uses `invite.delete()` and returns `true` on success, `false` on failure (or when the code is not found).  
 - Logs deletion both on success and error.  
+- The bot needs the Manage Guild or Manage Channel permission.  
 
 <br>
 
@@ -1606,13 +1781,37 @@ Fetches all invites for a guild.
 
 <br>
 
+### Cleaning old invites
+
+```ts
+InviteManager.isOld(invite: Invite, excludedCodes?: string[], maxAgeMs?: number): boolean
+InviteManager.cleanup(guildId: string, excludedCodes?: string[], maxAgeMs?: number): Promise<number>
+```
+- `isOld()` → `true` if the invite is older than `maxAgeMs` (1 hour by default). Permanent invites (`maxAge = 0`) and `excludedCodes` are never old.  
+- `cleanup()` → deletes every old invite of the guild and returns the number of deleted invites (`0` on error).  
+
+```ts
+// Delete the invites older than 1 day, except the official one
+await GuildManager.invite.cleanup(guildId, ["official-code"], Time.day.DAY_01.toMilliseconds())
+```
+
+<details>
+  <summary>version 3.2.0 and older</summary>
+
+- `find()`, `delete(code)`, `isOld()` and `cleanup()` didn't exist
+
+</details>
+
+<br>
+
 ### Typical usage
 
 In practice, you:
 
 - Use `create(channelId, options)` when you want to generate a one‑off or controlled‑use invite link (e.g. for a voice session or event).  
-- Use `list(guildId)` to inspect or audit existing invites.  
-- Use `delete(invite)` to revoke or clean up an invite programmatically.  
+- Use `find(code)` / `list(guildId)` to inspect or audit existing invites.  
+- Use `delete(invite)` / `delete(code)` to revoke an invite programmatically.  
+- Use `cleanup(guildId)` to periodically remove old temporary invites.  
 
 This manager gives you a simple, consistent API for invite‑related tasks without reaching into raw Discord.js invites.  
 
@@ -1677,6 +1876,13 @@ Sends a DM to a user or guild member with the same flexible signature as `Bot.me
   - Single / array of `SendableComponent`  
   - Raw `MessageCreateOptions`  
 
+<details>
+  <summary>version 3.2.0 and older</summary>
+
+- An array of `SendableComponent` was sent as raw `MessageCreateOptions`, so the DM failed
+
+</details>
+
 <br>
 
 ### Typical usage
@@ -1716,7 +1922,7 @@ In practice, you:
 - The base directory is `./.<utilscache>` by default.  
 
 <details>
-  <summary>note for version <= 2.2.1</summary>
+  <summary>version 2.2.1 and older</summary>
 
 - Cache directory is named `.simplediscordbotcache`
 - If `Bot.config.botName` is set, the folder becomes `./.<botname>cache` with special characters normalized.  
@@ -1850,7 +2056,7 @@ FileManager.writeJsonFile(
 ): Promise<boolean>
 ```
 <details>
-  <summary>Note for version <= 2.2.1</summary>
+  <summary>version 2.2.1 and older</summary>
 
 ```ts
 FileManager.writeJsonFile(

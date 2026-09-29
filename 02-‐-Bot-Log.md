@@ -29,13 +29,15 @@ export type SendableComponent = EmbedBuilder
     | BaseSelectMenuBuilder<any>
     | ActionRowBuilder<MessageActionRowComponentBuilder>;
 ```
-The logging system provide 4 type of log :
-- `info(content: string | SendableComponent)`
-- `warn(content: string | SendableComponent)`
-- `error(content: string | SendableComponent)`
-- `debug(content: string | SendableComponent)` // Only triggered when `DISCORD_BOT_DEV` is set up
+The logging system provide 4 type of log, each one accepting a string, a `SendableComponent` or an array of `SendableComponent` :
+- `info(content: string | SendableComponent | SendableComponent[])`
+- `warn(content: string | SendableComponent | SendableComponent[])`
+- `error(content: string | SendableComponent | SendableComponent[])`
+- `debug(content: string | SendableComponent | SendableComponent[])` // Only triggered when `DISCORD_BOT_DEV` is set up (see [Starting](https://github.com/spatulox-discord/SimpleDiscordBot/wiki/01-%E2%80%90-Starting#step-1--setup-the-env-variables))
+
+The current log configuration is available with `Bot.log.config()` (same as `Bot.config.log`).
 <details>
-  <summary>Info for v2.1.2 and older</summary>
+  <summary>version 2.1.2 and older</summary>
 
 - `DISCORD_BOT_DEV` have no impact on the `debug(content: string | SendableComponent)` method
 
@@ -58,6 +60,7 @@ You can also use [Managers](https://github.com/spatulox-discord/SimpleDiscordBot
 await Bot.log.info(EmbedManager.success("Things are working !"))
 await Bot.log.info(SelectMenuManager.users("users_menu"))
 await Bot.log.info(ComponentManager.success("Things are working great !"))
+await Bot.log.error([EmbedManager.error("Something failed"), SelectMenuManager.users("users_menu")])
 ```
 
 ## Result in the console
@@ -69,6 +72,15 @@ await Bot.log.info(ComponentManager.success("Things are working great !"))
 
 - For Embed
 > - The description will be print in the console, if the description doesn't exist, the title will be print
+> - It is printed at the level of the log (`Bot.log.error(embed)` prints an error), and only when `console` is enabled for that level
 
-- For Container, SelectMenus & ActionRowBuilder
+- For Container, SelectMenus, ActionRowBuilder & arrays
 > - Since this is some weird thing, nothing is print in the console because what can be printed ?
+
+<details>
+  <summary>version 3.2.0 and older</summary>
+
+- An embed was always printed as INFO in the console, whatever the level and the `console` option
+- Arrays of `SendableComponent` were not accepted
+
+</details>

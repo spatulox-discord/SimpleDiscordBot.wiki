@@ -17,9 +17,14 @@ Resources :
 
 Env var :
 - `DISCORD_BOT_TOKEN` // Your bot Token on the discord dev portal
-- `DISCORD_BOT_DEV` // Optional, this trigger the debug logging system
+- `DISCORD_BOT_DEV` // Optional, this trigger the debug logging system. Any value enables it, except `false`, `0`, `no`, `off` or an empty value
 <details>
-  <summary>Info for v2.1.2 and older</summary>
+  <summary>version 3.2.0 and older</summary>
+
+  - `DISCORD_BOT_DEV` enables the debug logging system as soon as it is defined, even with `false` or `0`
+</details>
+<details>
+  <summary>version 2.1.2 and older</summary>
 
   - `DISCORD_BOT_CLIENTID` // is required too, you can also find it on the dev portal
   - `DISCORD_BOT_DEV` // This do exist, but have no impact on anything :/
@@ -116,8 +121,41 @@ async function main() {
         }
     })
 
+    // The login is asynchronous : bot.started resolves to true once logged in, false if it failed
+    if (!await bot.started) {
+        process.exit(1)
+    }
 }
 main()
 ```
+
+</details>
+
+<br>
+
+## Bot activity
+
+```ts
+Bot.setActivity(message: string, type: ActivityType)
+Bot.setRandomActivity(randomActivity: RandomBotActivity, intervalMs?: number | null)
+Bot.stopRandomActivity()
+```
+- `setActivity()` sets the activity once.
+- `setRandomActivity()` picks a random activity from the list, then a new one every `intervalMs` if given. Calling it again replaces the previous rotation.
+- `stopRandomActivity()` stops the rotation, the current activity is kept.
+
+```ts
+const randomActivityList: RandomBotActivity = [
+    {type: ActivityType.Playing, message: "a normal game"},
+    {type: ActivityType.Watching, message: "the logs"},
+]
+Bot.setRandomActivity(randomActivityList, Time.minute.MIN_10.toMilliseconds())
+```
+
+<details>
+  <summary>version 3.2.0 and older</summary>
+
+- Calling `setRandomActivity()` twice stacks two rotations, and there is no `stopRandomActivity()`
+- `bot.started` doesn't exist
 
 </details>

@@ -17,7 +17,7 @@ Resources :
 
 Env var :
 - `DISCORD_BOT_TOKEN` // Your bot Token on the discord dev portal
-- `DISCORD_BOT_DEV` // Optional, this trigger the debug logging system. Any value enables it, except `false`, `0`, `no`, `off` or an empty value
+- `DISCORD_BOT_DEV` // Optional, this trigger the debug logging system. Only `true` or `1` enable it, like the `dim` CLI
 <details>
   <summary>version 3.2.0 and older</summary>
 

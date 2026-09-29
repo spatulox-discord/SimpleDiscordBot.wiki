@@ -33,7 +33,7 @@ The logging system provide 4 type of log, each one accepting a string, a `Sendab
 - `info(content: string | SendableComponent | SendableComponent[])`
 - `warn(content: string | SendableComponent | SendableComponent[])`
 - `error(content: string | SendableComponent | SendableComponent[])`
-- `debug(content: string | SendableComponent | SendableComponent[])` // Only triggered when `DISCORD_BOT_DEV` is set up (see [Starting](https://github.com/spatulox-discord/SimpleDiscordBot/wiki/01-%E2%80%90-Starting#step-1--setup-the-env-variables))
+- `debug(content: string | SendableComponent | SendableComponent[])` // Only triggered when `DISCORD_BOT_DEV=true` (see [Starting](https://github.com/spatulox-discord/SimpleDiscordBot/wiki/01-%E2%80%90-Starting#step-1--setup-the-env-variables))
 
 The current log configuration is available with `Bot.log.config()` (same as `Bot.config.log`).
 <details>

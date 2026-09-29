@@ -251,7 +251,7 @@ Returns the Discord bot token from `DISCORD_BOT_TOKEN`.
 ```ts
 BotEnv.dev: boolean
 ```
-Indicates whether the bot is running in development mode, based on `DISCORD_BOT_DEV` : `true` for any value, except `false`, `0`, `no`, `off` or an empty value.  
+Indicates whether the bot is running in development mode, based on `DISCORD_BOT_DEV` : `true` only for `true` or `1` (case insensitive), the same rule as the `dim` CLI.  
 
 <details>
   <summary>version 3.2.0 and older</summary>

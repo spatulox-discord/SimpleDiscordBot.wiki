@@ -74,7 +74,7 @@ They handle things like embeds, components, charts and webhooks, and are designe
 
 - Output type: `ContainerBuilder` (a native discordjs Components‑V2 container of text, sections, separators, media, files, and buttons).  
 - Always uses the `MessageFlags.IsComponentsV2` flag when sending.
-- Can use `toMessage()` / `toInteraction()` / `toInteractionEdit()` / `toInteractionUpdate()` for basic discordjs sending method
+- Can use `toMessage()` / `toMessageUpdate()` / `toInteraction()` / `toInteractionUpdate()` for basic discordjs sending method
 
 <br>
 
@@ -256,23 +256,30 @@ ComponentManager.toInteraction(
 Converts a `ContainerBuilder` into a `InteractionReplyOptions` that can be passed to `interaction.reply()`, with an optional `ephemeral` flag.  
 
 ```ts
-ComponentManager.toInteractionEdit(
-    container: ContainerBuilder,
-    file?: AttachmentBuilder | AttachmentBuilder[] | null,
-    footer?: boolean
-): InteractionEditReplyOptions
-```
-Converts a `ContainerBuilder` into a `InteractionEditReplyOptions` that can be passed to `interaction.editReply()`.  
-- Sets the `IsComponentsV2` flag, required to turn a deferred reply into a Components V2 message.
-
-```ts
 ComponentManager.toInteractionUpdate(
     container: ContainerBuilder,
     file?: AttachmentBuilder | AttachmentBuilder[] | null,
     footer?: boolean
 ): InteractionUpdateOptions
 ```
-Same as `toInteractionEdit()`, typed for `interaction.update()` (buttons, select menus and modals opened from a message).
+Returns `InteractionUpdateOptions`, for `interaction.update()` (buttons, select menus and modals opened from a message) **and** `interaction.editReply()` (after `reply()` / `deferReply()` / `deferUpdate()`).  
+- Sets the `IsComponentsV2` flag, required to turn a deferred reply (or a legacy message) into a Components V2 message.
+
+```ts
+ComponentManager.toMessageUpdate(
+    container: ContainerBuilder,
+    file?: AttachmentBuilder | AttachmentBuilder[] | null,
+    footer?: boolean
+): MessageEditOptions
+```
+Returns `MessageEditOptions`, for `message.edit()` : edit a message already sent by the bot.  
+- Sets the `IsComponentsV2` flag too : handy to refresh a dashboard built with [`ChartManager`](#chart-manager).
+
+```ts
+const message = await channel.send(ComponentManager.toMessage(buildDashboard()))
+// later
+await message.edit(ComponentManager.toMessageUpdate(buildDashboard()))
+```
 
 The footer is added to a **copy** of the container : the container you pass is never modified, so you can convert the same container several times.
 
@@ -280,7 +287,8 @@ The footer is added to a **copy** of the container : the container you pass is n
   <summary>version 3.2.0 and older</summary>
 
 - `toMessage()` / `toInteraction()` / `toInteractionEdit()` added the footer to the container itself : converting the same container twice stacked two footers
-- `toInteractionEdit()` didn't set the `IsComponentsV2` flag, `toInteraction()` had no `ephemeral` parameter and `toInteractionUpdate()` didn't exist
+- `toInteractionEdit()` didn't set the `IsComponentsV2` flag and `toInteraction()` had no `ephemeral` parameter
+- `toInteractionEdit()` existed (returning `InteractionEditReplyOptions` for `interaction.editReply()`), it is replaced by `toInteractionUpdate()` which takes the same parameters. `toMessageUpdate()` didn't exist
 
 </details>
 
@@ -293,8 +301,8 @@ In practice, you typically:
 or
 
     1. Build a container with `ComponentManager.create()` / `simple()` / `fields()` / `mediaGallery()` / `selectMenu()` / `chart()` / `file()`.  
-    2. Convert it to `MessageCreateOptions` or interaction options using `toMessage()` / `toInteraction()` / `toInteractionEdit()` / `toInteractionUpdate()`.  
-    3. Pass the result into `channel.send()`, `user.send()`, `member.send()` or `interaction.reply()` / `interaction.editReply()` / `interaction.update()`
+    2. Convert it to message or interaction options using `toMessage()` / `toMessageUpdate()` / `toInteraction()` / `toInteractionUpdate()`.  
+    3. Pass the result into `channel.send()`, `user.send()`, `member.send()`, `message.edit()` or `interaction.reply()` / `interaction.editReply()` / `interaction.update()`
 
 </details>
 <details>
@@ -513,13 +521,20 @@ Convenience wrappers around `EmbedBuilder#addFields` for:
 ```ts
 EmbedManager.toMessage(embed: EmbedBuilder): MessageCreateOptions
 EmbedManager.toInteraction(embed: EmbedBuilder, ephemeral?: boolean): InteractionReplyOptions
-EmbedManager.toInteractionEdit(embed: EmbedBuilder): InteractionEditReplyOptions
 EmbedManager.toInteractionUpdate(embed: EmbedBuilder): InteractionUpdateOptions
+EmbedManager.toMessageUpdate(embed: EmbedBuilder): MessageEditOptions
 ```
 - `toMessage()`: returns `MessageCreateOptions` with `embeds: [embed]`, ready to be passed to `channel.send()`.  
 - `toInteraction()`: returns `InteractionReplyOptions` with `embeds: [embed]` and optional ephemeral flag.  
-- `toInteractionEdit()`: same but for `interaction.editReply()`, without `flags`.  
-- `toInteractionUpdate()`: same as `toInteractionEdit()`, typed for `interaction.update()` (buttons, select menus and modals opened from a message).  
+- `toInteractionUpdate()`: returns `InteractionUpdateOptions` with `embeds: [embed]`, for `interaction.update()` and `interaction.editReply()`.  
+- `toMessageUpdate()`: returns `MessageEditOptions` with `embeds: [embed]`, for `message.edit()`.  
+
+<details>
+  <summary>version 3.2.0 and older</summary>
+
+- `toInteractionEdit()` existed (returning `InteractionEditReplyOptions` for `interaction.editReply()`), it is replaced by `toInteractionUpdate()` which takes the same parameters. `toMessageUpdate()` didn't exist
+
+</details>
 
 <br>
 
@@ -533,8 +548,8 @@ or
 
     1. Build an embed with `EmbedManager.success()` / `.error()` / `.simple()`.  
     2. Fill it with `EmbedManager.field()` / `.fields()`.
-    3. Convert it to the right options shape using `toMessage()` / `toInteraction()` / `toInteractionEdit()` / `toInteractionUpdate()`.  
-    4. Pass the result into `channel.send()`, `user.send()`, `member.send()` or `interaction.reply()` / `interaction.editReply()` / `interaction.update()`
+    3. Convert it to the right options shape using `toMessage()` / `toMessageUpdate()` / `toInteraction()` / `toInteractionUpdate()`.  
+    4. Pass the result into `channel.send()`, `user.send()`, `member.send()`, `message.edit()` or `interaction.reply()` / `interaction.editReply()` / `interaction.update()`
 
 </details>
 <details>
@@ -812,18 +827,18 @@ ButtonManager.toInteraction(
 Return an `InteractionReplyOptions` with an optional `ephemeral` flag.  
 
 ```ts
-ButtonManager.toInteractionEdit(
-    button: ButtonBuilder | ButtonBuilder[] | ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<ButtonBuilder>[]
-): InteractionEditReplyOptions
-```
-Returns an `InteractionEditReplyOptions`.  
-
-```ts
 ButtonManager.toInteractionUpdate(
     button: ButtonBuilder | ButtonBuilder[] | ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<ButtonBuilder>[]
 ): InteractionUpdateOptions
 ```
-Same as `toInteractionEdit()`, typed for `interaction.update()` (buttons, select menus and modals opened from a message).  
+Returns `InteractionUpdateOptions`, for `interaction.update()` (buttons, select menus and modals opened from a message) **and** `interaction.editReply()` (after `reply()` / `deferReply()` / `deferUpdate()`).  
+
+```ts
+ButtonManager.toMessageUpdate(
+    button: ButtonBuilder | ButtonBuilder[] | ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<ButtonBuilder>[]
+): MessageEditOptions
+```
+Returns `MessageEditOptions`, for `message.edit()` : edit a message already sent by the bot.  
 
 With an array, consecutive buttons are grouped by **5 per row** (like `row()`), and `ActionRowBuilder`s are kept as they are :
 ```ts
@@ -837,6 +852,7 @@ ButtonManager.toMessage([ButtonManager.row([b1, b2]), b3]) // 2 rows : [b1, b2] 
 
 - An array of buttons put **each button on its own row** (so more than 5 buttons failed)
 - An emoji only button got the `"Button"` label
+- `toInteractionEdit()` existed (returning `InteractionEditReplyOptions` for `interaction.editReply()`), it is replaced by `toInteractionUpdate()` which takes the same parameters. `toMessageUpdate()` didn't exist
 
 </details>
 
@@ -848,7 +864,7 @@ In practice, you typically:
 
 1. Create individual buttons with `primary()`, `success()`, `confirm()`, etc.  
 2. Put them into rows with `row(buttons)`.  
-3. Convert the result into `MessageCreateOptions` / interaction options via `toMessage()` / `toInteraction()` / `toInteractionEdit()` / `toInteractionUpdate()`
+3. Convert the result into message / interaction options via `toMessage()` / `toMessageUpdate()` / `toInteraction()` / `toInteractionUpdate()`
 4. Pass it to `Bot.message.send()` or `Bot.interaction.send()` or to `channel.send()` / `user.send()`
 
 </details>
@@ -1151,7 +1167,7 @@ type SelectMenuList = StringSelectMenuBuilder
     | ChannelSelectMenuBuilder;
 ```
 
-- The manager also provides `toMessage()` / `toInteraction()` / `toInteractionEdit()` / `toInteractionUpdate()` helpers to convert menus into `MessageCreateOptions` or interaction‑reply options (with or without ephemeral flag).
+- The manager also provides `toMessage()` / `toMessageUpdate()` / `toInteraction()` / `toInteractionUpdate()` helpers to convert menus into `MessageCreateOptions` or interaction‑reply options (with or without ephemeral flag).
 
 <br>
 
@@ -1275,18 +1291,25 @@ SelectMenuManager.toInteraction(
 Return an `InteractionReplyOptions` with optional ephemeral flags.  
 
 ```ts
-SelectMenuManager.toInteractionEdit(
-    menus: SelectMenuList | SelectMenuList[] | ActionRowBuilder<MessageActionRowComponentBuilder> | ActionRowBuilder<MessageActionRowComponentBuilder>[]
-): InteractionEditReplyOptions
-```
-Returns an `InteractionEditReplyOptions`.  
-
-```ts
 SelectMenuManager.toInteractionUpdate(
     menus: SelectMenuList | SelectMenuList[] | ActionRowBuilder<MessageActionRowComponentBuilder> | ActionRowBuilder<MessageActionRowComponentBuilder>[]
 ): InteractionUpdateOptions
 ```
-Same as `toInteractionEdit()`, typed for `interaction.update()` (buttons, select menus and modals opened from a message).  
+Returns `InteractionUpdateOptions`, for `interaction.update()` (buttons, select menus and modals opened from a message) **and** `interaction.editReply()` (after `reply()` / `deferReply()` / `deferUpdate()`).  
+
+```ts
+SelectMenuManager.toMessageUpdate(
+    menus: SelectMenuList | SelectMenuList[] | ActionRowBuilder<MessageActionRowComponentBuilder> | ActionRowBuilder<MessageActionRowComponentBuilder>[]
+): MessageEditOptions
+```
+Returns `MessageEditOptions`, for `message.edit()` : edit a message already sent by the bot.  
+
+<details>
+  <summary>version 3.2.0 and older</summary>
+
+- `toInteractionEdit()` existed (returning `InteractionEditReplyOptions` for `interaction.editReply()`), it is replaced by `toInteractionUpdate()` which takes the same parameters. `toMessageUpdate()` didn't exist
+
+</details>
 
 <br>
 
@@ -1302,7 +1325,7 @@ or
 
 1. Create one or more menus (e.g. `simple()`, `paginated()`, `users()`, `channels()`) with `SelectMenuManager`.  
 2. Optionnaly wrap them into rows with `row()` / `rows()` to be under the message.
-3. Convert to `MessageCreateOptions` / interaction options via `toMessage()` / `toInteraction()` / `toInteractionEdit()` / `toInteractionUpdate()` and pass them into `channel.send()`, `user.send()` or the interaction.  
+3. Convert to message / interaction options via `toMessage()` / `toMessageUpdate()` / `toInteraction()` / `toInteractionUpdate()` and pass them into `channel.send()`, `user.send()`, `message.edit()` or the interaction.  
 
 </details>
 

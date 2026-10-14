@@ -245,7 +245,7 @@ ComponentManager.toMessage(
 ): MessageCreateOptions
 ```
 Converts a `ContainerBuilder` into a `MessageCreateOptions` that can be passed to `channel.send()`.  
-- Adds a timestamped bot footer if `footer === true`.  
+- Adds a timestamped bot footer (`Bot.botName`, or `Bot` before the client is ready) if `footer === true`.  
 - Sets `components: [container]` and `flags: [MessageFlags.IsComponentsV2]`.  
 - Optionally includes `files` if provided.
 
@@ -476,7 +476,14 @@ await channel.send(ComponentManager.toMessage(container));
 
 - Always sets a timestamp via `.setTimestamp(new Date())`
 - Uses the bot’s configured `Bot.config.defaultSimpleColor` when no color is provided, `SimpleColor.transparent` for no color.  
-- Automatically sets a footer with the bot’s name and icon when `Bot.config.botName` is set.  
+- Automatically sets a footer with the bot’s name (`Bot.botName`, read from the Discord account) and icon, once the client is ready.  
+
+<details>
+  <summary>version 4.0.2 and older</summary>
+
+- The footer was only set when `Bot.config.botName` was set
+
+</details>
 
 <br>
 
@@ -917,6 +924,7 @@ ModalManager.simple(
 Creates a modal with **one** input field.  
 - `field` is a `ModalField` (`label`, optional `customId`, `value`, `required`, and `type`).  
 - The field’s `customId` is `field.customId`, or auto‑generated as `${customId}_input`.  
+- A `null` `modalTitle` falls back to the bot name (`Bot.botName`), or `Bot` before the client is ready.  
 
 ```ts
 ModalManager.titleDescription(

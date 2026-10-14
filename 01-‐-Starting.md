@@ -93,7 +93,6 @@ async function main() {
 
     const config: BotConfig = { // config is optionnal, but it trigger some cool stuff
         defaultSimpleColor: SimpleColor.blue, // optional, Used in some Managers (Embed & Components)
-        botName: "Simple Discord Bot", // optional,
         log: {
             info: {channelId: "1162047096220827831", console: true, discord: true},
             error: {channelId: "1162047096220827831", console: true, discord: true},
@@ -128,6 +127,23 @@ async function main() {
 }
 main()
 ```
+
+The bot name used in the footers (embeds, components) and as the default modal title is not configured : it is read from the Discord account once the client is ready, and available with `Bot.botName` (`""` before the ready).
+
+<details>
+  <summary>version 4.0.2 and older</summary>
+
+  ```ts
+  const config: BotConfig = {
+        defaultSimpleColor: ...
+        botName: "TestBot" // optionnal
+        log: ...
+  }
+  ```
+
+- The bot name was set by hand with `BotConfig.botName`, the embed footer was only added when it was set
+
+</details>
 
 </details>
 

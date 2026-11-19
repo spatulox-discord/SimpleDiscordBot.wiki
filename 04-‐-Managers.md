@@ -649,6 +649,14 @@ Removes **all** reactions from a message.
 - Manages **one named webhook per channel** for each instance, with optional avatar (local file or URL). The webhooks are cached per channel, so one instance can send in several channels.
 - Lazily creates the webhook if it does not exist in the target channel.  
 - Can send webhook in `ThreadChannel` : the webhook is then created in the parent channel.  
+- Can send webhook in the text chat of a voice or stage channel, and in an announcement channel.  
+
+<details>
+  <summary>version 5.0.0 and older</summary>
+
+- Only text channels and threads were accepted : sending in a voice, stage or announcement channel threw `is not a TextChannel nor a ThreadChannel`
+
+</details>
 
 <details>
   <summary>version 3.2.0 and older</summary>
